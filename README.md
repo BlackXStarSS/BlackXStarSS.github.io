@@ -8,7 +8,7 @@ A phone app for gym goers: routines, set-by-set workout logging with a rest time
 
 ## Put it online for free with GitHub Pages (about 5 minutes)
 1. Sign in at github.com → **New repository** → name it `reptrack` → **Public** → Create.
-2. **Add file → Upload files** → drag in all 9 files from this folder (`index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `muscles.glb`, `body-extra.glb`, `MODEL-CREDITS.md`, `README.md`) → **Commit changes**.
+2. **Add file → Upload files** → drag in all 9 files from this folder (`index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `body-male.glb`, `body-female.glb`, `MODEL-CREDITS.md`, `README.md`) → **Commit changes**.
 3. **Settings → Pages** → Source **Deploy from a branch**, Branch **main**, Folder **/ (root)** → Save.
 4. After about a minute it's live at `https://YOUR-USERNAME.github.io/reptrack/`.
 
@@ -24,6 +24,6 @@ On iPhone, keep it on the Home Screen. Safari can clear saved data for websites 
 Upload the new `index.html` to the same repository. In `sw.js`, change `reptrack-v1` to `reptrack-v2` so phones pick up the new version.
 
 ## Notes
-- The 3D muscle body (`muscles.glb`, about 2 MB) is the Hoik muscle model, CC BY-SA 4.0. `body-extra.glb` (about 0.3 MB) smooths the head and fills the wrists, ankles, neck, waist and hips. Credits are in `MODEL-CREDITS.md` and in the app's Settings. Phones without 3D support show the 2D body instead.
+- The 3D bodies (`body-male.glb` and `body-female.glb`, about 0.6 MB each) are made from MakeHuman's CC0 base mesh, with painted-on shorts and a sports top. Pick Male or Female in setup or Settings. Credits are in `MODEL-CREDITS.md`. Phones without 3D support show the 2D body instead.
 - Calories are an estimate: 5 METs × body weight × workout time.
 - Changing kg/lb relabels numbers but doesn't convert past entries.

@@ -1,17 +1,11 @@
-# 3D muscle model credits
+# 3D body credits
 
-`muscles.glb` is the **Hoik muscle model** (https://github.com/kalibismail/hoik-muscle-model), included here unchanged.
+`body-male.glb` and `body-female.glb` are made from the **MakeHuman** base mesh and body shapes (https://github.com/makehumancommunity/makehuman):
+- base mesh `base.obj`
+- body shapes: young male / young female, plus muscle and weight shapes
 
-- Adapted from **Z-Anatomy**, the libre 3D atlas of anatomy, by Gauthier Kervyn (https://github.com/Z-Anatomy/Models-of-human-anatomy), CC BY-SA 4.0.
-- Z-Anatomy is based on **BodyParts3D**, © The Database Center for Life Science (Kousaku Okubo), CC BY-SA 2.1 Japan (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html).
-- The Hoik model's own changes, as described by its author: muscle meshes selected and grouped into 44 gym-style regions, simplified for real-time use, textures removed, shading baked into vertex colours, and scale normalised.
+MakeHuman released these assets as **CC0 1.0** (public domain), so they can be used for anything, including commercial apps, with no credit required. We credit MakeHuman anyway.
 
-**Licence:** the model is distributed under Creative Commons Attribution-ShareAlike 4.0 International — https://creativecommons.org/licenses/by-sa/4.0/. If you change `muscles.glb` and share it, share it under the same licence and keep these credits.
+RepTrack's changes: set both bodies to a fairly muscular, lean young adult; removed the helper meshes (eyelashes, teeth, tongue, hair and clothing helpers); added painted-on shorts (both bodies) and a sports top (female body); marked 16 muscle areas used for highlighting and tapping. These files are also released as CC0 1.0.
 
-## body-extra.glb
-
-`body-extra.glb` is a small file RepTrack made from the Hoik muscle model, so it is also licensed CC BY-SA 4.0 with the credits above. Changes from the original:
-- the head (`body_context`) is the model's own head with its lighting directions (normals) recalculated so the face shades evenly;
-- `body_fill` adds simple solid shapes at the wrists, ankles, neck, waist and hips, built from the shape of the surrounding muscles, so the gaps between tendons don't show through.
-
-`muscles.glb` itself is included unchanged. RepTrack's own code (index.html, sw.js) is separate from the model.
+The earlier Hoik muscle model (muscles.glb, body-extra.glb, CC BY-SA 4.0) is no longer used by RepTrack.

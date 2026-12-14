@@ -95,6 +95,7 @@ button:focus-visible{outline:2px solid var(--page-lime);outline-offset:2px}
 .stats div{background:var(--page-card);border-radius:14px;padding:12px}
 .stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .stats span{font-size:12px;color:var(--page-muted)}
+.bodies[hidden]{display:none}
 .bodies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
 .bodies svg{width:100%;height:auto;max-height:420px}
 .bodies [data-m]{cursor:pointer}
@@ -166,7 +167,7 @@ select{appearance:none}
 .obdays button.on{background:var(--page-lime);color:#0b0b0d}
 .bignum{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;min-width:70px;text-align:center}
 .v3wrap{position:relative;background:radial-gradient(ellipse at 50% 38%,#26262c 0%,#141417 72%);border-radius:14px;margin-bottom:10px;overflow:hidden}
-.v3wrap canvas{display:block;width:100%;height:var(--v3h,560px);touch-action:pan-y;cursor:grab}
+.v3wrap canvas{display:block;width:100%;height:var(--v3h,720px);height:min(var(--v3h,720px),calc(100vh - 170px));touch-action:pan-y;cursor:grab}
 .v3bar{position:absolute;top:10px;left:10px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
 .v3seg{display:flex;background:rgba(42,42,46,.92);border-radius:9px;padding:3px;gap:3px;pointer-events:auto}
 .v3seg button{padding:6px 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--page-muted)}
@@ -750,7 +751,7 @@ function muscleStats(days){
 function vMuscles(e){
  const p=e.p==null?7:e.p,{sets,names}=muscleStats(p),mx=Math.max(1,...Object.values(sets)),heat={};
  Object.keys(sets).forEach(m=>heat[m]=sets[m]/mx);
- V3.want={key:'muscles',heat,sel:null,side:'front',h:560};
+ V3.want={key:'muscles',heat,sel:null,side:'front',h:720};
  const order=Object.keys(MUSCLES).sort((a,b)=>(sets[b]||0)-(sets[a]||0));
  const when=p?'in the last '+p+' days':'yet';
  return{title:'Muscles',
@@ -771,7 +772,7 @@ function vMuscle(e){
  const prim=allEx().filter(x=>x.p.includes(m)),sec=allEx().filter(x=>!x.p.includes(m)&&x.s.includes(m));
  const plan=musclePlan(m),reps=db.settings.goal==='strength'?'4–6':'8–12';
  const rows=l=>'<div class="list">'+l.map(x=>'<div class="row">'+fig(x)+'<span class="t"><b>'+esc(x.n)+'</b><small>'+esc(x.eq)+'</small></span></div>').join('')+'</div>';
- V3.want={key:'muscle:'+m,heat:h,sel:m,side:info[1],h:470};
+ V3.want={key:'muscle:'+m,heat:h,sel:m,side:info[1],h:600};
  return{title:info[0],body:'<div id="v3d" hidden></div><div id="v2d">'+bodySVG(info[1],h,'bigfig')+'</div><div style="height:14px"></div><div class="stats" style="grid-template-columns:1fr 1fr"><div><b>'+fmt1(s7)+'</b><span>sets, last 7 days</span></div><div><b>'+fmt1(s30)+'</b><span>sets, last 30 days</span></div></div>'
   +'<p class="p muted">Many lifters aim for roughly 10–20 hard sets per muscle each week. Helper-muscle sets count as half here.</p>'
   +(plan.length?'<h2 class="sec">Workout for your '+esc(info[0].toLowerCase())+'</h2><div class="list">'+plan.map(x=>'<button class="row" data-act="go" data-v="exercise" data-id="'+x.id+'">'+fig(x)+'<span class="t"><b>'+esc(x.n)+'</b><small>3 sets × '+(x.u==='sec'?'30–60 seconds':reps+' reps')+' · '+esc(x.eq)+'</small></span><span class="chev">›</span></button>').join('')+'</div><button class="btn lime" data-act="mstart" data-m="'+m+'">Start '+esc(info[0].toLowerCase())+' workout</button>':'')
@@ -873,6 +874,7 @@ function renderOnboard(){
  if(ob===0)b='<div>'+bodySVG('front',{chest:1,shoulders:.7,abs:.55,quads:.9,biceps:.5,obliques:.35},'obfig')+'</div>'
   +'<h1 class="obh">Train with a plan. Watch every rep add up.</h1><p class="obp">Log your sets, beat your personal records and see which muscles you\'ve trained. No account needed: everything stays on this phone.</p>'
   +'<div class="fld"><span>Units</span><div class="seg" style="margin:0">'+['kg','lb'].map(x=>'<button data-act="obunit" data-u="'+x+'" class="'+(u===x?'on':'')+'">'+(x==='kg'?'Kilograms (kg)':'Pounds (lb)')+'</button>').join('')+'</div></div>'
+  +'<div class="fld"><span>Body shown in the app</span><div class="seg" style="margin:0">'+['male','female'].map(x=>'<button data-act="obbody" data-b="'+x+'" class="'+(sex3()===x?'on':'')+'">'+(x==='male'?'Male':'Female')+'</button>').join('')+'</div></div>'
   +'<div class="obfoot"><button class="btn lime" data-act="obnext">Get started</button><button class="link" data-act="obdone">Skip setup</button></div>';
  else if(ob===1)b='<h1 class="obh">What\'s your main goal?</h1><p class="obp">This sets your rest timer. You can change it any time in Settings.</p>'
   +'<div class="list">'+Object.keys(GOALS).map(k=>'<button class="row'+(S.goal===k?' sel':'')+'" data-act="obgoal" data-g="'+k+'"><span class="t"><b>'+GOALS[k][0]+'</b><small>'+GOALS[k][1]+'</small></span><span class="chk">'+(S.goal===k?'✓':'')+'</span></button>').join('')+'</div>'
@@ -895,6 +897,7 @@ function vSettings(){
  return{title:'Settings',
   body:'<div class="fld"><span>Units</span><div class="seg" style="margin:0">'+['kg','lb'].map(u=>'<button data-act="unit" data-u="'+u+'" class="'+(S.unit===u?'on':'')+'">'+u+'</button>').join('')+'</div></div>'
   +'<p class="p muted" style="margin:-4px 0 14px">Changing units relabels numbers but does not convert past entries.</p>'
+  +'<div class="fld"><span>Body shown in the app</span><div class="seg" style="margin:0">'+['male','female'].map(x=>'<button data-act="bodysel" data-b="'+x+'" class="'+(sex3()===x?'on':'')+'">'+(x==='male'?'Male':'Female')+'</button>').join('')+'</div></div>'
   +'<label class="fld"><span>Body weight ('+S.unit+'), used for calories until you log it on Today</span><input type="number" inputmode="decimal" data-ch="set" data-k="bw" value="'+S.bw+'"></label>'
   +'<label class="fld"><span>Rest timer after each set (seconds, 0 = off)</span><input type="number" inputmode="numeric" data-ch="set" data-k="rest" value="'+S.rest+'"></label>'
   +'<label class="fld"><span>Daily water goal (glasses)</span><input type="number" inputmode="numeric" data-ch="set" data-k="water" value="'+S.water+'"></label>'
@@ -908,49 +911,46 @@ function vSettings(){
   +'<label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" accept="application/json,.json" data-ch="import" hidden></label>'
   +'<button class="link danger" data-act="reset">Erase all data</button>'
   +'<p class="p muted" style="text-align:center;font-size:12px">RepTrack · '+db.history.length+' workouts saved</p>'
-  +'<p class="p muted" style="text-align:center;font-size:11px;line-height:1.5">3D muscle model: Hoik muscle model (github.com/kalibismail/hoik-muscle-model), adapted from Z-Anatomy by Gauthier Kervyn and BodyParts3D, © The Database Center for Life Science. Licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). RepTrack adds body-extra.glb (smoothed head and solid wrists, ankles, neck, waist and hips, made from this model) under the same licence.</p>'}
+  +'<p class="p muted" style="text-align:center;font-size:11px;line-height:1.5">3D bodies made from the MakeHuman base mesh and body shapes (makehumancommunity.org), released as CC0 1.0. Clothing and muscle areas added by RepTrack.</p>'}
 }
 
 /* ---------- 3D muscle viewer ---------- */
 /*3D-START*/
-const M3={chest:['pec_major_upper','pec_major_lower'],shoulders:['anterior_delt','lateral_delt','posterior_delt'],biceps:['biceps','brachialis'],
- triceps:['triceps_lateral','triceps_long','triceps_medial'],forearms:['brachioradialis','forearm_extensors','forearm_flexors'],
- abs:['rectus_abdominis','transverse_abdominis'],obliques:['obliques','serratus_anterior'],quads:['rectus_femoris','vastus_group'],
- adductors:['adductors'],traps:['upper_traps','mid_traps','lower_traps'],lats:['upper_lats','lower_lats','teres_major'],
- upperback:['rhomboids','rotator_cuff'],lowerback:['erector_spinae'],glutes:['glute_max','glute_med'],
- hamstrings:['lateral_hamstrings','medial_hamstrings'],calves:['gastrocnemius','soleus']};
-const R2M={};Object.keys(M3).forEach(k=>M3[k].forEach(r=>R2M[r]=k));
-const V3={state:'idle',ang:0,target:0,heat:{},sel:null,want:null,key:'',raf:0,down:null};
+const REG3=['chest','shoulders','biceps','triceps','forearms','abs','obliques','quads','adductors','traps','lats','upperback','lowerback','glutes','hamstrings','calves'];
+const V3={state:'idle',ang:0,target:0,heat:{},sel:null,want:null,key:'',raf:0,down:null,sex:null,cache:{}};
+const sex3=()=>db.settings.body==='female'?'female':'male';
 function glbParse(buf){
  const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)throw new Error('Not a GLB file');
  const jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bo=20+jl+8;
- const TY={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},NC={SCALAR:1,VEC3:3,VEC4:4};
- const raw=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],T=TY[a.componentType],n=NC[a.type];
+ const TY={5123:Uint16Array,5125:Uint32Array,5126:Float32Array},NC={SCALAR:1,VEC3:3,VEC4:4},memo={};
+ const raw=i=>{if(memo[i])return memo[i];const a=j.accessors[i],bv=j.bufferViews[a.bufferView],T=TY[a.componentType],n=NC[a.type];
   if(!T||!n||(bv.byteStride&&bv.byteStride!==T.BYTES_PER_ELEMENT*n))throw new Error('Unsupported model layout');
-  const off=bo+(bv.byteOffset||0)+(a.byteOffset||0);return{a,n,v:new T(buf.slice(off,off+a.count*n*T.BYTES_PER_ELEMENT))}};
- const parts=[],mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  const off=bo+(bv.byteOffset||0)+(a.byteOffset||0);return memo[i]={a,n,v:new T(buf.slice(off,off+a.count*n*T.BYTES_PER_ELEMENT))}};
+ let P=null,N=null,C=null,src=null;const groups=[];
  (j.nodes||[]).forEach(nd=>{if(nd.mesh==null)return;(j.meshes[nd.mesh].primitives||[]).forEach(pr=>{
-  const at=pr.attributes,P=raw(at.POSITION).v,N=raw(at.NORMAL).v,cnt=P.length/3,A=new Float32Array(cnt).fill(1);
-  if(at.COLOR_0!=null){const c=raw(at.COLOR_0),d=c.a.normalized?(c.v instanceof Uint8Array?255:65535):1;for(let k=0;k<cnt;k++)A[k]=c.v[k*c.n]/d}
-  for(let k=0;k<P.length;k+=3)for(let q=0;q<3;q++){const x=P[k+q];if(x<mn[q])mn[q]=x;if(x>mx[q])mx[q]=x}
-  parts.push({name:nd.name||'',key:R2M[nd.name]||null,P,N,A,I:raw(pr.indices).v});
+  const at=pr.attributes,key=`${at.POSITION}/${at.NORMAL}/${at.COLOR_0}`;
+  if(src===null){src=key;P=raw(at.POSITION).v;N=raw(at.NORMAL).v;const c=raw(at.COLOR_0);C=new Float32Array(c.v.length);for(let k=0;k<c.v.length;k++)C[k]=c.v[k]/65535}
+  else if(key!==src)throw new Error('Unsupported model layout');
+  groups.push({key:REG3.includes(nd.name)?nd.name:null,I:raw(pr.indices).v});
  })});
- if(!parts.length)throw new Error('Empty model');
- return{parts,min:mn,max:mx};
+ if(!P)throw new Error('Empty model');
+ const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+ for(let k=0;k<P.length;k+=3)for(let q=0;q<3;q++){const x=P[k+q];if(x<mn[q])mn[q]=x;if(x>mx[q])mx[q]=x}
+ return{P,N,C,groups,min:mn,max:mx};
 }
 function initGL(){
  const cv=document.createElement('canvas'),gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)throw new Error('No WebGL');
  V3.ext=gl.getExtension('OES_element_index_uint');
  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
  const pg=gl.createProgram();
- gl.attachShader(pg,sh(gl.VERTEX_SHADER,'attribute vec3 aP;attribute vec3 aN;attribute float aA;uniform mat3 uR;uniform vec2 uS;uniform float uY;uniform float uZ;varying vec3 vN;varying float vA;void main(){vec3 p=uR*aP;vN=uR*aN;vA=aA;gl_Position=vec4(p.x*uS.x,(p.y-uY)*uS.y,-p.z*uZ,1.0);}'));
- gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 uC;uniform float uF;uniform float uE;varying vec3 vN;varying float vA;void main(){if(uF>0.5){gl_FragColor=vec4(uC,1.0);return;}vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 L=normalize(vec3(-0.4,0.65,0.75));float d=max(dot(n,L),0.0);float w=0.5+0.5*d;float d2=max(dot(n,normalize(vec3(0.7,-0.05,0.55))),0.0)*0.22;float hemi=0.5+0.5*n.y;float s=pow(max(dot(n,normalize(L+vec3(0.0,0.0,1.0))),0.0),18.0)*0.14;float ao=0.62+0.38*vA;float rim=pow(1.0-n.z,2.5)*0.16;vec3 c=uC*(0.34+0.5*w*w+0.12*hemi+d2)*ao+vec3(s)+rim*mix(vec3(0.75,0.8,0.9),uC,uE)+uC*uE*0.28;gl_FragColor=vec4(min(c,vec3(1.0)),1.0);}'));
+ gl.attachShader(pg,sh(gl.VERTEX_SHADER,'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat3 uR;uniform vec2 uS;uniform float uY;uniform float uZ;uniform float uH[17];varying vec3 vN;varying float vH;varying float vCl;void main(){vec3 p=uR*aP;vN=uR*aN;vCl=aC.g;int r=int(floor(aC.b*32.0+0.5));float h=0.0;for(int i=1;i<17;i++){if(i==r)h=uH[i];}vH=h;gl_Position=vec4(p.x*uS.x,(p.y-uY)*uS.y,-p.z*uZ,1.0);}'));
+ gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 uC;uniform float uF;varying vec3 vN;varying float vH;varying float vCl;void main(){if(uF>0.5){gl_FragColor=vec4(uC,1.0);return;}vec3 grey=vec3(0.9,0.9,0.93);vec3 cloth=vec3(0.24,0.26,0.31);vec3 hl=vec3(0.23,0.58,0.92);vec3 base=mix(grey,cloth,vCl);float e=vH*(0.9-0.5*vCl);vec3 uCol=mix(base,hl,e);vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 L=normalize(vec3(-0.4,0.65,0.75));float d=max(dot(n,L),0.0);float w=0.5+0.5*d;float d2=max(dot(n,normalize(vec3(0.7,-0.05,0.55))),0.0)*0.22;float hemi=0.5+0.5*n.y;float s=pow(max(dot(n,normalize(L+vec3(0.0,0.0,1.0))),0.0),18.0)*(0.14-0.08*vCl);float rim=pow(1.0-n.z,2.5)*0.16;vec3 c=uCol*(0.34+0.5*w*w+0.12*hemi+d2)+vec3(s)+rim*mix(vec3(0.75,0.8,0.9),uCol,e)+uCol*e*0.2;gl_FragColor=vec4(min(c,vec3(1.0)),1.0);}'));
  gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw new Error('Shader link failed');
  gl.useProgram(pg);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
- V3.L={aP:gl.getAttribLocation(pg,'aP'),aN:gl.getAttribLocation(pg,'aN'),aA:gl.getAttribLocation(pg,'aA')};
- V3.U={};['uR','uS','uY','uZ','uC','uF','uE'].forEach(n=>V3.U[n]=gl.getUniformLocation(pg,n));
- [V3.L.aP,V3.L.aN,V3.L.aA].forEach(l=>gl.enableVertexAttribArray(l));
- V3.cv=cv;V3.gl=gl;
+ V3.L={aP:gl.getAttribLocation(pg,'aP'),aN:gl.getAttribLocation(pg,'aN'),aC:gl.getAttribLocation(pg,'aC')};
+ V3.U={};['uR','uS','uY','uZ','uC','uF','uH'].forEach(n=>V3.U[n]=gl.getUniformLocation(pg,n));
+ [V3.L.aP,V3.L.aN,V3.L.aC].forEach(l=>gl.enableVertexAttribArray(l));
+ V3.cv=cv;V3.gl=gl;V3.cache={};
  if(!V3.wrap){
   const w=document.createElement('div');w.className='v3wrap';
   w.innerHTML='<div class="v3bar"><div class="v3seg"><button data-s="front" class="on">Front</button><button data-s="back">Back</button></div><span class="v3hint">Drag to turn · tap a muscle</span></div>';
@@ -963,40 +963,43 @@ function initGL(){
   if(k){const t=topv();if(t.v==='muscle'&&t.m===k)return;go('muscle',{m:k})}});
  cv.addEventListener('pointercancel',()=>{V3.down=null;hold3()});
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();V3.state='lost'});
- cv.addEventListener('webglcontextrestored',()=>{try{const old=V3.cv;initGL();old.remove();upload3();V3.state='ready';render()}catch(e){V3.state='failed'}});
+ cv.addEventListener('webglcontextrestored',()=>{try{const old=V3.cv,raw=V3.raw||{};initGL();old.remove();Object.keys(raw).forEach(k=>V3.cache[k]=upload3(raw[k]));V3.data=V3.cache[V3.sex];V3.state=V3.data?'ready':'failed';render()}catch(e){V3.state='failed'}});
 }
-function upload3(){
- const gl=V3.gl,big=V3.ext;
- V3.parts=V3.data.parts.map(pt=>{const mk=(t,a)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,a,gl.STATIC_DRAW);return b};
-  let I=pt.I,type=gl.UNSIGNED_SHORT;if(I instanceof Uint32Array){if(big)type=gl.UNSIGNED_INT;else I=Uint16Array.from(I)}else if(I instanceof Uint8Array)I=Uint16Array.from(I);
-  return{name:pt.name,key:pt.key,vb:mk(gl.ARRAY_BUFFER,pt.P),nb:mk(gl.ARRAY_BUFFER,pt.N),ab:mk(gl.ARRAY_BUFFER,pt.A),ib:mk(gl.ELEMENT_ARRAY_BUFFER,I),n:I.length,type}});
+function upload3(d){
+ const gl=V3.gl,mk=(t,a)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,a,gl.STATIC_DRAW);return b};
+ return{min:d.min,max:d.max,vb:mk(gl.ARRAY_BUFFER,d.P),nb:mk(gl.ARRAY_BUFFER,d.N),cb:mk(gl.ARRAY_BUFFER,d.C),
+  groups:d.groups.map(g=>{let I=g.I,type=gl.UNSIGNED_SHORT;if(I instanceof Uint32Array){if(V3.ext)type=gl.UNSIGNED_INT;else I=Uint16Array.from(I)}
+   return{key:g.key,ib:mk(gl.ELEMENT_ARRAY_BUFFER,I),n:I.length,type}})};
 }
-const C3={grey:[.9,.9,.93],bone:[.86,.86,.9],hl:[.23,.58,.92]};
-function lvl3(p){if(!p.key)return 0;if(V3.sel)return p.key===V3.sel?1:0;const h=V3.heat[p.key]||0;return h?.55+.45*Math.min(1,h):0}
-function col3(p){if(p.name==='context_bone'||p.name==='body_fill')return C3.bone;const t=lvl3(p);return t?C3.grey.map((g,i)=>g+(C3.hl[i]-g)*t):C3.grey}
+function heat3(){
+ const h=new Float32Array(17);
+ REG3.forEach((k,i)=>{h[i+1]=V3.sel?(k===V3.sel?1:0):(V3.heat[k]?.55+.45*Math.min(1,V3.heat[k]):0)});
+ return h;
+}
 function draw3(pick){
- const gl=V3.gl,cv=V3.cv,U=V3.U,L=V3.L;if(!gl||V3.state!=='ready'||!cv.isConnected)return;
+ const gl=V3.gl,cv=V3.cv,U=V3.U,L=V3.L,B=V3.data;if(!gl||V3.state!=='ready'||!B||!cv.isConnected)return;
  const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.max(1,Math.round(cv.clientWidth*dpr)),h=Math.max(1,Math.round(cv.clientHeight*dpr));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const c=Math.cos(V3.ang),s=Math.sin(V3.ang),ct=Math.cos(.09),st=Math.sin(.09),B=V3.data;
- const sy=2/((B.max[1]-B.min[1])*1.03),sx=Math.min(sy*h/w,2/((B.max[0]-B.min[0])*1.15));
+ const c=Math.cos(V3.ang),s=Math.sin(V3.ang),ct=Math.cos(.09),st=Math.sin(.09);
+ const sy=2/((B.max[1]-B.min[1])*1.06),sx=Math.min(sy*h/w,2/((B.max[0]-B.min[0])*1.15));
  gl.uniformMatrix3fv(U.uR,false,[c,st*s,-ct*s,0,ct,st,s,-st*c,ct*c]);
  gl.uniform2f(U.uS,sx,sx*w/h);gl.uniform1f(U.uY,(B.max[1]+B.min[1])/2);
- if(!V3.zs){const ax=Math.max(-B.min[0],B.max[0]),az=Math.max(-B.min[2],B.max[2]),ay=Math.max(-B.min[1],B.max[1]);V3.zs=0.95/(Math.hypot(ax,az)+ay*Math.sin(.09))}gl.uniform1f(U.uZ,V3.zs);gl.uniform1f(U.uF,pick?1:0);
- V3.parts.forEach((p,i)=>{
-  if(pick){const id=p.key?i+1:0;gl.uniform3f(U.uC,(id&255)/255,(id>>8)/255,0);gl.uniform1f(U.uE,0)}else{gl.uniform3fv(U.uC,col3(p));gl.uniform1f(U.uE,lvl3(p))}
-  gl.bindBuffer(gl.ARRAY_BUFFER,p.vb);gl.vertexAttribPointer(L.aP,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,p.nb);gl.vertexAttribPointer(L.aN,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,p.ab);gl.vertexAttribPointer(L.aA,1,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.ib);gl.drawElements(gl.TRIANGLES,p.n,p.type,0);
+ const ax=Math.max(-B.min[0],B.max[0]),az=Math.max(-B.min[2],B.max[2]),ay=Math.max(-B.min[1],B.max[1]);
+ gl.uniform1f(U.uZ,0.95/(Math.hypot(ax,az)+ay*Math.sin(.09)));gl.uniform1f(U.uF,pick?1:0);gl.uniform1fv(U.uH,heat3());
+ gl.bindBuffer(gl.ARRAY_BUFFER,B.vb);gl.vertexAttribPointer(L.aP,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,B.nb);gl.vertexAttribPointer(L.aN,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,B.cb);gl.vertexAttribPointer(L.aC,4,gl.FLOAT,false,0,0);
+ B.groups.forEach((g,i)=>{
+  if(pick){const id=g.key?i+1:0;gl.uniform3f(U.uC,(id&255)/255,(id>>8)/255,0)}
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.ib);gl.drawElements(gl.TRIANGLES,g.n,g.type,0);
  });
 }
 function pick3(x,y){
- const gl=V3.gl,cv=V3.cv;if(!gl||V3.state!=='ready')return null;
+ const gl=V3.gl,cv=V3.cv;if(!gl||V3.state!=='ready'||!V3.data)return null;
  draw3(true);const k=cv.width/cv.clientWidth,px=new Uint8Array(4);
  gl.readPixels(Math.round(x*k),Math.round(cv.height-y*k),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);draw3(false);
- const p=V3.parts[px[0]+(px[1]<<8)-1];return p&&p.key||null;
+ const g=V3.data.groups[px[0]+(px[1]<<8)-1];return g&&g.key||null;
 }
 const START3=-0.38;
 const REDUCE3=()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1026,13 +1029,14 @@ function turn3(side){
  const step=()=>{const d=V3.target-V3.ang;if(Math.abs(d)<.002){V3.ang=V3.target;V3.turning=false;hold3(8000);seg3();draw3();return}V3.ang+=d*.16;seg3();draw3();V3.raf=requestAnimationFrame(step)};step();
 }
 function load3D(){
- if(V3.state!=='idle')return;V3.state='loading';
- try{initGL()}catch(e){V3.state='failed';return}
+ if(V3.state==='idle'){V3.state='loading';try{initGL()}catch(e){V3.state='failed';return}}
+ else if(V3.state!=='ready')return;
+ const sex=sex3();if(V3.cache[sex]){V3.sex=sex;V3.data=V3.cache[sex];V3.state='ready';return}
+ V3.state='loading';
  (async()=>{
-  for(const u of ['muscles.glb','../muscles.glb']){
+  for(const u of [`body-${sex}.glb`,`../body-${sex}.glb`]){
    try{const r=await fetch(u);if(!r.ok)continue;const d=glbParse(await r.arrayBuffer());
-    try{const r2=await fetch(u.replace('muscles.glb','body-extra.glb'));if(r2.ok){const x=glbParse(await r2.arrayBuffer());d.parts=d.parts.filter(q=>q.name!=='body_context').concat(x.parts)}}catch(_){}
-    V3.data=d;upload3();V3.state='ready';
+    (V3.raw=V3.raw||{})[sex]=d;V3.cache[sex]=upload3(d);V3.sex=sex;V3.data=V3.cache[sex];V3.state='ready';
     const t=topv();if(t.v==='muscles'||t.v==='muscle')render();return}catch(e){}
   }
   V3.state='failed';
@@ -1043,11 +1047,11 @@ function mount3D(){
  const w=V3.want||{};V3.heat=w.heat||{};V3.sel=w.sel||null;
  V3.mode=w.sel?'sway':'spin';
  if(V3.key!==w.key){V3.key=w.key;cancelAnimationFrame(V3.raf);V3.turning=false;V3.base=(w.side==='back'?Math.PI:0)+START3;V3.ang=V3.target=V3.base;V3.ph=0;hold3(1500)}
- if(V3.state==='idle'){load3D();return}
- if(V3.state!=='ready')return;
+ if(V3.state==='idle'||(V3.state==='ready'&&V3.sex!==sex3()))load3D();
+ if(V3.state!=='ready'){const sl=document.getElementById('v3d');if(sl)sl.hidden=true;return}
  const fb=document.getElementById('v2d');if(fb)fb.hidden=true;
  slot.hidden=false;if(V3.wrap.parentNode!==slot)slot.appendChild(V3.wrap);
- V3.cv.style.setProperty('--v3h',(w.h||560)+'px');seg3();draw3();loop3();
+ V3.cv.style.setProperty('--v3h',(w.h||720)+'px');seg3();draw3();loop3();
 }
 window.addEventListener('resize',()=>draw3());
 /*3D-END*/
@@ -1124,6 +1128,8 @@ const ACT={
  mstart:d=>{const r=db.settings.goal==='strength'?5:10;startWorkout({id:null,name:mName(d.m)+' workout',ex:musclePlan(d.m).map(x=>({id:x.id,sets:3,reps:x.u==='sec'?45:r}))})},
  plates:d=>go('plates',{w:d.w||''}),
  sugg:d=>{db.settings.suggest=d.v==='1';save();render()},
+ obbody:d=>{db.settings.body=d.b;save();render()},
+ bodysel:d=>{db.settings.body=d.b;save();render();toast('Body updated')},
  obunit:d=>{const S=db.settings;if(S.unit!==d.u){S.unit=d.u;if(!S.bwSet)S.bw=d.u==='lb'?165:75}save();render()},
  obnext:()=>{ob=Math.min(3,ob+1);render()},
  obback:()=>{ob=Math.max(0,ob-1);render()},
