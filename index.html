@@ -926,30 +926,31 @@ function glbParse(buf){
  const raw=i=>{if(memo[i])return memo[i];const a=j.accessors[i],bv=j.bufferViews[a.bufferView],T=TY[a.componentType],n=NC[a.type];
   if(!T||!n||(bv.byteStride&&bv.byteStride!==T.BYTES_PER_ELEMENT*n))throw new Error('Unsupported model layout');
   const off=bo+(bv.byteOffset||0)+(a.byteOffset||0);return memo[i]={a,n,v:new T(buf.slice(off,off+a.count*n*T.BYTES_PER_ELEMENT))}};
- let P=null,N=null,C=null,src=null;const groups=[];
+ let P=null,N=null,C=null,O=null,src=null;const groups=[];
  (j.nodes||[]).forEach(nd=>{if(nd.mesh==null)return;(j.meshes[nd.mesh].primitives||[]).forEach(pr=>{
   const at=pr.attributes,key=`${at.POSITION}/${at.NORMAL}/${at.COLOR_0}`;
-  if(src===null){src=key;P=raw(at.POSITION).v;N=raw(at.NORMAL).v;const c=raw(at.COLOR_0);C=new Float32Array(c.v.length);for(let k=0;k<c.v.length;k++)C[k]=c.v[k]/65535}
+  if(src===null){src=key;P=raw(at.POSITION).v;N=raw(at.NORMAL).v;O=at._AO!=null?raw(at._AO).v:null;const c=raw(at.COLOR_0);C=new Float32Array(c.v.length);for(let k=0;k<c.v.length;k++)C[k]=c.v[k]/65535}
   else if(key!==src)throw new Error('Unsupported model layout');
   groups.push({key:REG3.includes(nd.name)?nd.name:null,I:raw(pr.indices).v});
  })});
  if(!P)throw new Error('Empty model');
  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
  for(let k=0;k<P.length;k+=3)for(let q=0;q<3;q++){const x=P[k+q];if(x<mn[q])mn[q]=x;if(x>mx[q])mx[q]=x}
- return{P,N,C,groups,min:mn,max:mx};
+ if(!O||O.length!==P.length/3)O=new Float32Array(P.length/3).fill(1);
+ return{P,N,C,O,groups,min:mn,max:mx};
 }
 function initGL(){
  const cv=document.createElement('canvas'),gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)throw new Error('No WebGL');
  V3.ext=gl.getExtension('OES_element_index_uint');
  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
  const pg=gl.createProgram();
- gl.attachShader(pg,sh(gl.VERTEX_SHADER,'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat3 uR;uniform vec2 uS;uniform float uY;uniform float uZ;uniform float uH[17];varying vec3 vN;varying float vH;varying float vCl;void main(){vec3 p=uR*aP;vN=uR*aN;vCl=aC.g;int r=int(floor(aC.b*32.0+0.5));float h=0.0;for(int i=1;i<17;i++){if(i==r)h=uH[i];}vH=h;gl_Position=vec4(p.x*uS.x,(p.y-uY)*uS.y,-p.z*uZ,1.0);}'));
- gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 uC;uniform float uF;varying vec3 vN;varying float vH;varying float vCl;void main(){if(uF>0.5){gl_FragColor=vec4(uC,1.0);return;}vec3 grey=vec3(0.9,0.9,0.93);vec3 cloth=vec3(0.24,0.26,0.31);vec3 hl=vec3(0.23,0.58,0.92);vec3 base=mix(grey,cloth,vCl);float e=vH*(0.9-0.5*vCl);vec3 uCol=mix(base,hl,e);vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 L=normalize(vec3(-0.4,0.65,0.75));float d=max(dot(n,L),0.0);float w=0.5+0.5*d;float d2=max(dot(n,normalize(vec3(0.7,-0.05,0.55))),0.0)*0.22;float hemi=0.5+0.5*n.y;float s=pow(max(dot(n,normalize(L+vec3(0.0,0.0,1.0))),0.0),18.0)*(0.14-0.08*vCl);float rim=pow(1.0-n.z,2.5)*0.16;vec3 c=uCol*(0.34+0.5*w*w+0.12*hemi+d2)+vec3(s)+rim*mix(vec3(0.75,0.8,0.9),uCol,e)+uCol*e*0.2;gl_FragColor=vec4(min(c,vec3(1.0)),1.0);}'));
+ gl.attachShader(pg,sh(gl.VERTEX_SHADER,'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute float aO;varying float vO;uniform mat3 uR;uniform vec2 uS;uniform float uY;uniform float uZ;uniform float uH[17];varying vec3 vN;varying float vH;varying float vCl;void main(){vec3 p=uR*aP;vN=uR*aN;vCl=aC.g;vO=aO;int r=int(floor(aC.b*32.0+0.5));int r2=int(floor(aC.r*32.0+0.5));float h=0.0;float h2=0.0;for(int i=1;i<17;i++){if(i==r)h=uH[i];if(i==r2)h2=uH[i];}vH=mix(h,h2,aC.a);gl_Position=vec4(p.x*uS.x,(p.y-uY)*uS.y,-p.z*uZ,1.0);}'));
+ gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 uC;uniform float uF;varying vec3 vN;varying float vH;varying float vCl;varying float vO;void main(){if(uF>0.5){gl_FragColor=vec4(uC,1.0);return;}vec3 grey=vec3(0.9,0.9,0.93);vec3 cloth=vec3(0.24,0.26,0.31);vec3 hl=vec3(0.23,0.58,0.92);float k=smoothstep(0.4,0.6,vCl);vec3 base=mix(grey,cloth,k);float e=vH*(1.0-k);vec3 uCol=mix(base,hl,e);vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 L=normalize(vec3(-0.4,0.65,0.75));float d=max(dot(n,L),0.0);float w=0.5+0.5*d;float d2=max(dot(n,normalize(vec3(0.7,-0.05,0.55))),0.0)*0.22;float hemi=0.5+0.5*n.y;float s=pow(max(dot(n,normalize(L+vec3(0.0,0.0,1.0))),0.0),18.0)*(0.14-0.08*k);float rim=pow(1.0-n.z,2.5)*0.16;vec3 c=uCol*(0.34+0.5*w*w+0.12*hemi+d2)*vO+vec3(s)+rim*mix(vec3(0.75,0.8,0.9),uCol,e)+uCol*e*0.2;gl_FragColor=vec4(min(c,vec3(1.0)),1.0);}'));
  gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw new Error('Shader link failed');
  gl.useProgram(pg);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
- V3.L={aP:gl.getAttribLocation(pg,'aP'),aN:gl.getAttribLocation(pg,'aN'),aC:gl.getAttribLocation(pg,'aC')};
+ V3.L={aP:gl.getAttribLocation(pg,'aP'),aN:gl.getAttribLocation(pg,'aN'),aC:gl.getAttribLocation(pg,'aC'),aO:gl.getAttribLocation(pg,'aO')};
  V3.U={};['uR','uS','uY','uZ','uC','uF','uH'].forEach(n=>V3.U[n]=gl.getUniformLocation(pg,n));
- [V3.L.aP,V3.L.aN,V3.L.aC].forEach(l=>gl.enableVertexAttribArray(l));
+ [V3.L.aP,V3.L.aN,V3.L.aC,V3.L.aO].forEach(l=>gl.enableVertexAttribArray(l));
  V3.cv=cv;V3.gl=gl;V3.cache={};
  if(!V3.wrap){
   const w=document.createElement('div');w.className='v3wrap';
@@ -967,7 +968,7 @@ function initGL(){
 }
 function upload3(d){
  const gl=V3.gl,mk=(t,a)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,a,gl.STATIC_DRAW);return b};
- return{min:d.min,max:d.max,vb:mk(gl.ARRAY_BUFFER,d.P),nb:mk(gl.ARRAY_BUFFER,d.N),cb:mk(gl.ARRAY_BUFFER,d.C),
+ return{min:d.min,max:d.max,vb:mk(gl.ARRAY_BUFFER,d.P),nb:mk(gl.ARRAY_BUFFER,d.N),cb:mk(gl.ARRAY_BUFFER,d.C),ob:mk(gl.ARRAY_BUFFER,d.O),
   groups:d.groups.map(g=>{let I=g.I,type=gl.UNSIGNED_SHORT;if(I instanceof Uint32Array){if(V3.ext)type=gl.UNSIGNED_INT;else I=Uint16Array.from(I)}
    return{key:g.key,ib:mk(gl.ELEMENT_ARRAY_BUFFER,I),n:I.length,type}})};
 }
@@ -990,6 +991,7 @@ function draw3(pick){
  gl.bindBuffer(gl.ARRAY_BUFFER,B.vb);gl.vertexAttribPointer(L.aP,3,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ARRAY_BUFFER,B.nb);gl.vertexAttribPointer(L.aN,3,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ARRAY_BUFFER,B.cb);gl.vertexAttribPointer(L.aC,4,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,B.ob);gl.vertexAttribPointer(L.aO,1,gl.FLOAT,false,0,0);
  B.groups.forEach((g,i)=>{
   if(pick){const id=g.key?i+1:0;gl.uniform3f(U.uC,(id&255)/255,(id>>8)/255,0)}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.ib);gl.drawElements(gl.TRIANGLES,g.n,g.type,0);
