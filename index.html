@@ -98,6 +98,17 @@ button:focus-visible{outline:2px solid var(--page-lime);outline-offset:2px}
 .bodies[hidden]{display:none}
 .bodies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
 .bodies svg{width:100%;height:auto;max-height:420px}
+canvas.fig{display:block;margin:0 auto}
+.bodies canvas.fig{width:100%;height:auto;cursor:pointer}
+canvas.fig.mini{width:auto;height:76px}
+canvas.fig.bigfig{height:230px;width:auto}
+canvas.fig.obfig{height:200px;width:auto}
+.dotsbtn{color:var(--page-lime);font-size:22px;font-weight:700;padding:6px 10px;border-radius:10px}
+.row .t{text-align:left}
+.startbar{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));padding:10px 0 2px;background:linear-gradient(rgba(11,11,13,0),var(--page-bg) 35%);z-index:4}
+.startbar .btn{margin:0;font-size:18px;padding:17px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--page-card2);color:var(--page-muted);margin-left:6px}
+.pill.ok{background:#1f3a24;color:#8fe39a}.pill.mid{background:#3a3120;color:#f2c46b}.pill.low{background:#3d2226;color:#ff8f9f}
 .bodies [data-m]{cursor:pointer}
 .legend{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12px;color:var(--page-muted);margin-bottom:6px}
 .legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
@@ -304,6 +315,55 @@ function bodySVG(side,heat,cls){
  return '<svg viewBox="20 4 160 400" class="'+(cls||'')+'" role="img" aria-label="'+side+' muscle map">'+o+'</svg>';
 }
 /*BODY-END*/
+const svgFig=bodySVG;
+const FREG=['chest','shoulders','biceps','triceps','forearms','abs','obliques','quads','adductors','traps','lats','upperback','lowerback','glutes','hamstrings','calves'];
+const FIG={state:'idle',VW:380,VH:900,src:null,ids:null,idc:null,cache:{}};
+bodySVG=function(side,heat,cls){
+ if(FIG.state==='failed'||typeof Image==='undefined')return svgFig(side,heat,cls);
+ const mini=/\bmini\b/.test(cls||''),w=mini?76:FIG.VW,h=mini?180:FIG.VH;
+ return '<canvas class="fig '+(cls||'')+'" width="'+w+'" height="'+h+'" data-side="'+side+'" data-heat="'+esc(JSON.stringify(heat||{}))+'" role="img" aria-label="'+side+' muscle map"></canvas>';
+};
+function loadFig(){
+ if(FIG.state!=='idle')return;FIG.state='loading';
+ const a=new Image(),b=new Image();let n=0;
+ const fail=()=>{if(FIG.state==='failed')return;FIG.state='failed';document.querySelectorAll('canvas.fig').forEach(c=>{let ht={};try{ht=JSON.parse(c.dataset.heat)}catch(_){}c.outerHTML=svgFig(c.dataset.side,ht,c.className.replace('fig','').trim())})};
+ const done=()=>{if(++n<2)return;try{
+  const W=a.naturalWidth,H=a.naturalHeight,c1=document.createElement('canvas');c1.width=W;c1.height=H;c1.getContext('2d').drawImage(a,0,0);
+  const c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d');x2.drawImage(b,0,0);
+  const d=x2.getImageData(0,0,W,H).data,ids=new Uint8Array(W*H);for(let i=0;i<ids.length;i++)ids[i]=d[i*4];
+  FIG.src=c1;FIG.idc=c2;FIG.ids=ids;FIG.W=W;FIG.VW=W/2;FIG.VH=H;FIG.state='ready';paintFigs();}catch(e){fail()}};
+ a.onload=b.onload=done;a.onerror=b.onerror=fail;a.src='figure.png';b.src='figure-id.png';
+}
+function paintFigs(){
+ if(typeof document.querySelectorAll!=='function')return;
+ const list=document.querySelectorAll('canvas.fig:not([data-p])');if(!list.length)return;
+ if(FIG.state==='idle'){loadFig();return}if(FIG.state!=='ready')return;
+ list.forEach(cv=>{try{paintFig(cv)}catch(e){}});
+}
+function paintFig(cv){
+ const side=cv.dataset.side==='back'?1:0,ox=side*FIG.VW,w=cv.width,h=cv.height,ctx=cv.getContext('2d');
+ let heat={};try{heat=JSON.parse(cv.dataset.heat)}catch(_){}
+ const A=new Float32Array(17);let any=false;
+ FREG.forEach((k,i)=>{const v=heat[k]||0;if(v>0){A[i+1]=.35+.65*Math.min(1,v);any=true}});
+ ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.drawImage(FIG.src,ox,0,FIG.VW,FIG.VH,0,0,w,h);cv.dataset.p='1';
+ if(!any)return;
+ const key=side+':'+w+'x'+h;let ids=FIG.cache[key];
+ if(!ids){const t=document.createElement('canvas');t.width=w;t.height=h;const tc=t.getContext('2d');tc.imageSmoothingEnabled=false;tc.drawImage(FIG.idc,ox,0,FIG.VW,FIG.VH,0,0,w,h);
+  const d=tc.getImageData(0,0,w,h).data;ids=new Uint8Array(w*h);for(let i=0;i<ids.length;i++)ids[i]=d[i*4];FIG.cache[key]=ids}
+ const rec=/\brec\b/.test(cv.className),cr=rec?245:58,cg=rec?165:148,cb=rec?36:224;
+ const im=ctx.getImageData(0,0,w,h),p=im.data;
+ for(let i=0,j=0;i<ids.length;i++,j+=4){const a=A[ids[i]];if(!a||!p[j+3])continue;const l=(p[j]+p[j+1]+p[j+2])/765*1.25;
+  p[j]=p[j]*(1-a)+Math.min(255,cr*l)*a;p[j+1]=p[j+1]*(1-a)+Math.min(255,cg*l)*a;p[j+2]=p[j+2]*(1-a)+Math.min(255,cb*l)*a}
+ ctx.putImageData(im,0,0);
+}
+function figHit(cv,ev){
+ if(FIG.state!=='ready')return null;const r=cv.getBoundingClientRect();
+ const x=Math.floor((ev.clientX-r.left)/r.width*FIG.VW),y=Math.floor((ev.clientY-r.top)/r.height*FIG.VH);
+ if(x<0||y<0||x>=FIG.VW||y>=FIG.VH)return null;
+ const id=FIG.ids[y*FIG.W+x+(cv.dataset.side==='back'?FIG.VW:0)];return FREG[id-1]||null;
+}
+let figRaf=0;const schedPaint=()=>{if(figRaf)return;figRaf=(typeof requestAnimationFrame==='function'?requestAnimationFrame:setTimeout)(()=>{figRaf=0;paintFigs()})};
+try{if(typeof MutationObserver==='function')new MutationObserver(schedPaint).observe(document.getElementById('app'),{childList:true,subtree:true})}catch(e){}
 
 const MUSCLES={chest:['Chest','front'],shoulders:['Shoulders','front'],biceps:['Biceps','front'],forearms:['Forearms','front'],
  abs:['Abdominal','front'],obliques:['Obliques','front'],quads:['Quadriceps','front'],adductors:['Adductors','front'],
@@ -542,7 +602,7 @@ function lastW(id,j){const l=db.last[id];if(!l||!l.length)return '';const s=l[Ma
 
 let nav=[{v:'today'}],restEnd=0,lastViewKey='';
 const topv=()=>nav[nav.length-1];
-const LABEL={today:'Today',routines:'Routines',routine:'Routine',edit:'Edit',picker:'Exercises',workout:'Workout',history:'History',session:'Workout',muscles:'Muscles',muscle:'Muscle',settings:'Settings',exercise:'Exercise',plates:'Plates',body:'Body'};
+const LABEL={today:'Today',routines:'Routines',routine:'Routine',edit:'Edit',picker:'Exercises',workout:'Workout',history:'History',session:'Workout',muscles:'Muscles',muscle:'Muscle',settings:'Settings',exercise:'Exercise',plates:'Plates',body:'Body',build:'Workout',equip:'Equipment',mgroups:'Muscles',swap:'Swap'};
 function go(v,p){nav.push(Object.assign({v},p||{}));render()}
 function back(){nav.pop();if(!nav.length)nav=[{v:'today'}];render()}
 function tab(v){nav=[{v}];render()}
@@ -678,6 +738,7 @@ function vWorkout(){
   +'<div class="dots">'+A.ex.map((e2,i)=>'<button data-act="jump" data-i="'+i+'" class="dot '+(i===A.idx?'on ':'')+(e2.sets.length&&e2.sets.every(s=>s.done)?'full':'')+'" aria-label="Go to exercise '+(i+1)+'"></button>').join('')+'</div>'
   +'<div class="two"><button class="btn ghost" data-act="jump" data-i="'+(A.idx-1)+'" '+(A.idx===0?'disabled':'')+'>Previous</button>'
   +(isLast?'<button class="btn lime" data-act="finish">Finish workout</button>':'<button class="btn lime" data-act="jump" data-i="'+(A.idx+1)+'">Next</button>')+'</div>'
+  +'<button class="btn ghost small" data-act="go" data-v="swap" data-for="workout">⇄ Swap exercise</button>'
   +'<div class="two"><button class="btn ghost small" data-act="pick" data-for="workout">Add exercise</button><button class="btn ghost small danger" data-act="rmex">Remove exercise</button></div>'
   +'<button class="link danger" data-act="discard">Discard workout</button>'}
 }
@@ -740,6 +801,77 @@ function vSession(e){
   +'<button class="link danger" data-act="delS" data-id="'+h.id+'">Delete workout</button>'}
 }
 
+/* ---------- Today's workout builder (equipment, muscle groups, recovery, swap) ---------- */
+const EQ_ALL=['Barbell','Dumbbell','Cable','Machine','Kettlebell','Band','Bodyweight'];
+const EQ_PRESETS=[['gym','Full gym',EQ_ALL],['db','Dumbbells only',['Dumbbell','Bodyweight']],['home','Home',['Dumbbell','Band','Kettlebell','Bodyweight']],['bw','Bodyweight only',['Bodyweight']]];
+const myEq=()=>db.settings.equip&&db.settings.equip.length?db.settings.equip:EQ_ALL;
+const eqOK=x=>!x.eq||x.eq==='Other'||myEq().includes(x.eq);
+function recovery(){
+ const now=Date.now(),R={};Object.keys(MUSCLES).forEach(m=>R[m]={pct:100,left:0});
+ db.history.forEach(h=>{const hrs=(now-new Date(h.date).getTime())/36e5;if(hrs<0||hrs>240)return;const sets={};
+  h.ex.forEach(e=>{const x=getEx(e.id),n=e.sets.length;x.p.forEach(m=>sets[m]=(sets[m]||0)+n);x.s.forEach(m=>sets[m]=(sets[m]||0)+n*.5)});
+  Object.keys(sets).forEach(m=>{if(!R[m])return;const need=Math.min(96,Math.max(36,24+6*sets[m])),pct=Math.min(100,hrs/need*100);
+   if(pct<R[m].pct)R[m]={pct,left:Math.max(0,need-hrs)}})});
+ return R;
+}
+const recPill=r=>r.pct>=100?'<span class="pill ok">Fresh</span>':'<span class="pill '+(r.pct>=60?'mid':'low')+'">'+Math.round(r.pct)+'%</span>';
+const SPLITS=[['Push',['chest','shoulders','triceps']],['Pull',['lats','upperback','biceps']],['Legs',['quads','hamstrings','glutes','calves']]];
+function autoMuscles(){
+ const r=recovery();let best=SPLITS[0],sc=-1;
+ SPLITS.forEach(s=>{const v=s[1].reduce((a,m)=>a+r[m].pct,0)/s[1].length;if(v>sc+0.5){sc=v;best=s}});
+ return best[1].slice();
+}
+function genEx(muscles,shuffle){
+ const used={};db.history.forEach(h=>h.ex.forEach(x=>used[x.id]=(used[x.id]||0)+1));
+ const G=db.settings.goal,reps=G==='strength'?5:G==='fat'?12:10,sets=G==='strength'?4:3,total=muscles.length>=3?5:muscles.length===2?5:4;
+ const pools=muscles.map(m=>{let l=allEx().filter(x=>x.p.includes(m)&&eqOK(x));
+  l=shuffle?l.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]):l.sort((a,b)=>(used[b.id]||0)-(used[a.id]||0));
+  if(!l.length)l=allEx().filter(x=>x.s.includes(m)&&eqOK(x));return l});
+ const out=[],taken=new Set();
+ for(let round=0;out.length<total&&round<6;round++)pools.forEach(l=>{if(out.length>=total)return;const x=l.find(q=>!taken.has(q.id));if(x){taken.add(x.id);out.push({id:x.id,sets,reps:x.u==='sec'?45:reps})}});
+ return out;
+}
+function ensureBuild(force){
+ if(!force&&db.build&&db.build.day===dkey()&&Array.isArray(db.build.ex))return db.build;
+ const m=autoMuscles();db.build={day:dkey(),m,ex:genEx(m)};save();return db.build;
+}
+function rebuild(shuffle){const B=ensureBuild();B.ex=genEx(B.m,shuffle);save()}
+function vBuild(){
+ const B=ensureBuild(),u=unit(),heat={};
+ B.ex.forEach(it=>{const x=getEx(it.id);x.s.forEach(m=>heat[m]=Math.max(heat[m]||0,.45));x.p.forEach(m=>heat[m]=1)});
+ return{title:'Today\u2019s workout',right:'<button class="navbtn" data-act="bshuffle">Shuffle</button>',
+  body:'<div class="bodies">'+bodySVG('front',heat)+bodySVG('back',heat)+'</div>'
+  +'<p class="p muted" style="text-align:center;margin:0 0 12px">'+esc(B.m.map(mName).join(' · '))+'</p>'
+  +'<div class="two"><button class="btn ghost small" data-act="go" data-v="equip">Equipment ('+myEq().length+')</button><button class="btn ghost small" data-act="go" data-v="mgroups">Muscle groups</button></div>'
+  +'<h2 class="sec">'+B.ex.length+' exercise'+(B.ex.length===1?'':'s')+'</h2>'
+  +(B.ex.length?'<div class="list">'+B.ex.map((it,i)=>{const x=getEx(it.id),sg=suggest(it.id,it.reps),w=sg&&sg.up?sg.w:lastW(it.id,0);
+    return '<div class="row">'+fig(x)+'<button class="t" data-act="go" data-v="exercise" data-id="'+x.id+'"><b>'+esc(x.n)+'</b><small>'+(w?fmt1(w)+' '+u+' × ':'')+it.reps+(x.u==='sec'?' sec':' reps')+' × '+it.sets+' sets</small></button><button class="dotsbtn" data-act="go" data-v="swap" data-for="build" data-i="'+i+'" aria-label="Swap or remove '+esc(x.n)+'">⋯</button></div>'}).join('')+'</div>'
+   :'<p class="empty">No exercises match. Add equipment or pick other muscle groups.</p>')
+  +'<button class="btn ghost small" data-act="pick" data-for="build">+ Add exercise</button>'
+  +'<div class="startbar"><button class="btn lime" data-act="bstart" '+(B.ex.length?'':'disabled')+'>▶ Start workout</button></div>'};
+}
+function vEquip(){
+ const my=myEq();
+ return{title:'Equipment',body:'<p class="p muted" style="margin:-6px 0 12px">Today\u2019s workout and exercise swaps only use what you pick here.</p>'
+  +'<div class="chips">'+EQ_PRESETS.map(([k,l,list])=>'<button class="chip '+(list.length===my.length&&list.every(q=>my.includes(q))?'on':'')+'" data-act="eqpre" data-k="'+k+'">'+l+'</button>').join('')+'</div>'
+  +'<div class="list">'+EQ_ALL.map(q=>'<button class="row'+(my.includes(q)?' sel':'')+'" data-act="eqt" data-q="'+q+'" aria-pressed="'+my.includes(q)+'"><span class="t"><b>'+q+'</b><small>'+allEx().filter(x=>x.eq===q).length+' exercises</small></span><span class="chk">'+(my.includes(q)?'✓':'')+'</span></button>').join('')+'</div>'};
+}
+function vMgroups(){
+ const B=ensureBuild(),r=recovery();
+ return{title:'Muscle groups',body:'<p class="p muted" style="margin:-6px 0 12px">Pick what to train today. The % shows how recovered each muscle is.</p>'
+  +'<div class="chips">'+SPLITS.map(([l,m])=>'<button class="chip '+(m.length===B.m.length&&m.every(q=>B.m.includes(q))?'on':'')+'" data-act="mgpre" data-l="'+l+'">'+l+'</button>').join('')+'<button class="chip" data-act="mgauto">Freshest</button></div>'
+  +'<div class="list">'+Object.keys(MUSCLES).map(m=>'<button class="row'+(B.m.includes(m)?' sel':'')+'" data-act="mgt" data-m="'+m+'" aria-pressed="'+B.m.includes(m)+'"><span class="t"><b>'+mName(m)+recPill(r[m])+'</b><small>'+allEx().filter(x=>x.p.includes(m)&&eqOK(x)).length+' exercises with your equipment</small></span><span class="chk">'+(B.m.includes(m)?'✓':'')+'</span></button>').join('')+'</div>'};
+}
+function vSwap(e){
+ const isB=e.for==='build',cur=isB?(db.build&&db.build.ex[+e.i]):(db.active&&db.active.ex[db.active.idx]);
+ if(!cur)return{title:'Swap',body:'<p class="empty">Nothing to swap.</p>'};
+ const x=getEx(cur.id),main=x.p[0],used={};db.history.forEach(h=>h.ex.forEach(q=>used[q.id]=(used[q.id]||0)+1));
+ const alts=allEx().filter(q=>q.id!==x.id&&q.p.includes(main)).sort((a,b)=>(eqOK(b)-eqOK(a))||(used[b.id]||0)-(used[a.id]||0));
+ return{title:'Swap exercise',body:'<p class="p muted" style="margin:-6px 0 12px">Replace <b style="color:var(--page-text)">'+esc(x.n)+'</b> with another '+esc(mName(main).toLowerCase())+' exercise.</p>'
+  +(alts.length?'<div class="list">'+alts.map(q=>'<button class="row" data-act="swapx" data-id="'+q.id+'">'+fig(q)+'<span class="t"><b>'+esc(q.n)+'</b><small>'+esc(q.eq)+(eqOK(q)?'':' · not in your equipment')+'</small></span><span class="chev lime">⇄</span></button>').join('')+'</div>':'<p class="empty">No other exercises for this muscle.</p>')
+  +(isB?'<button class="link danger" data-act="bremove">Remove from today\u2019s workout</button>':'')};
+}
+
 /* ---------- Muscles ---------- */
 function muscleStats(days){
  const since=days?Date.now()-days*864e5:0,sets={},names={};
@@ -749,16 +881,27 @@ function muscleStats(days){
  return{sets,names};
 }
 function vMuscles(e){
+ if(e.r)return vRecovery(e);
  const p=e.p==null?7:e.p,{sets,names}=muscleStats(p),mx=Math.max(1,...Object.values(sets)),heat={};
  Object.keys(sets).forEach(m=>heat[m]=sets[m]/mx);
  V3.want={key:'muscles',heat,sel:null,side:'front',h:720};
  const order=Object.keys(MUSCLES).sort((a,b)=>(sets[b]||0)-(sets[a]||0));
  const when=p?'in the last '+p+' days':'yet';
  return{title:'Muscles',
-  body:'<div class="seg">'+[[7,'7 days'],[30,'30 days'],[0,'All time']].map(([v,l])=>'<button data-act="period" data-p="'+v+'" class="'+(p===v?'on':'')+'">'+l+'</button>').join('')+'</div>'
+  body:mmSeg(0)+'<div class="seg">'+[[7,'7 days'],[30,'30 days'],[0,'All time']].map(([v,l])=>'<button data-act="period" data-p="'+v+'" class="'+(p===v?'on':'')+'">'+l+'</button>').join('')+'</div>'
   +'<div id="v3d" hidden></div><div class="bodies" id="v2d" data-act="map">'+bodySVG('front',heat)+bodySVG('back',heat)+'</div>'
   +'<div class="legend"><i style="background:#d4d4da"></i>not trained<i style="background:#9cc4ec"></i>some<i style="background:#3a94e0"></i>most sets</div><p class="p muted" style="text-align:center;margin:0 0 14px">Tap a body part to see which exercises train it and get a ready-made workout.</p>'
   +'<div class="list">'+order.map(m=>'<button class="row" data-act="go" data-v="muscle" data-m="'+m+'"><span class="t"><b>'+mName(m)+'</b><small>'+(names[m]?esc(names[m].slice(0,4).join(', ')):(sets[m]?'Worked as a helper muscle':'Not trained '+when))+'</small></span><span class="r">'+(sets[m]?fmt1(sets[m])+' sets':'')+'</span><span class="chev">›</span></button>').join('')+'</div>'}
+}
+const mmSeg=r=>'<div class="seg">'+[[0,'Trained'],[1,'Recovery']].map(([v,l])=>'<button data-act="mmode" data-r="'+v+'" class="'+(r===v?'on':'')+'">'+l+'</button>').join('')+'</div>';
+function vRecovery(e){
+ const r=recovery(),heat={};Object.keys(r).forEach(m=>{if(r[m].pct<100)heat[m]=Math.max(.15,1-r[m].pct/100)});
+ const order=Object.keys(MUSCLES).sort((a,b)=>r[a].pct-r[b].pct),fresh=order.filter(m=>r[m].pct>=100);
+ return{title:'Muscles',body:mmSeg(1)
+  +'<div class="bodies" data-act="map">'+bodySVG('front',heat,'rec')+bodySVG('back',heat,'rec')+'</div>'
+  +'<div class="legend"><i style="background:#d4d4da"></i>fresh<i style="background:#f7cf7d"></i>almost ready<i style="background:#f5a524"></i>needs rest</div>'
+  +'<p class="p muted" style="text-align:center;margin:0 0 14px">'+(fresh.length===order.length?'Everything is fresh. Any muscle is ready to train.':'Based on your last workouts. Bigger sessions need more rest, up to about 4 days.')+'</p>'
+  +'<div class="list">'+order.map(m=>'<button class="row" data-act="go" data-v="muscle" data-m="'+m+'"><span class="t"><b>'+mName(m)+recPill(r[m])+'</b><small>'+(r[m].pct>=100?'Ready to train':'Ready in about '+Math.max(1,Math.ceil(r[m].left))+' h')+'</small></span><span class="chev">›</span></button>').join('')+'</div>'};
 }
 function musclePlan(m){
  const used={};db.history.forEach(h=>h.ex.forEach(x=>used[x.id]=(used[x.id]||0)+1));
@@ -911,7 +1054,7 @@ function vSettings(){
   +'<label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" accept="application/json,.json" data-ch="import" hidden></label>'
   +'<button class="link danger" data-act="reset">Erase all data</button>'
   +'<p class="p muted" style="text-align:center;font-size:12px">RepTrack · '+db.history.length+' workouts saved</p>'
-  +'<p class="p muted" style="text-align:center;font-size:11px;line-height:1.5">3D bodies made from the MakeHuman base mesh and body shapes (makehumancommunity.org), released as CC0 1.0. Clothing and muscle areas added by RepTrack.</p>'}
+  +'<p class="p muted" style="text-align:center;font-size:11px;line-height:1.5">Muscle figure (figure.png, figure-id.png) rendered by RepTrack from the Hoik muscle model (github.com/kalibismail/hoik-muscle-model), adapted from Z-Anatomy by Gauthier Kervyn and BodyParts3D, © The Database Center for Life Science. Licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). 3D body files made from MakeHuman (CC0 1.0).</p>'}
 }
 
 /* ---------- 3D muscle viewer ---------- */
@@ -1044,7 +1187,9 @@ function load3D(){
   V3.state='failed';
  })().catch(()=>{V3.state='failed'});
 }
+const USE3D=false; // 3D body switched off: the Muscles tab shows the 2D front/back figures
 function mount3D(){
+ if(!USE3D)return;
  const slot=document.getElementById&&document.getElementById('v3d');if(!slot)return;
  const w=V3.want||{};V3.heat=w.heat||{};V3.sel=w.sel||null;
  V3.mode=w.sel?'sway':'spin';
@@ -1059,8 +1204,8 @@ window.addEventListener('resize',()=>draw3());
 /*3D-END*/
 
 /* ---------- Render ---------- */
-const VIEWS={today:vToday,routines:vRoutines,routine:vRoutine,edit:vEdit,picker:vPicker,workout:vWorkout,history:vHistory,session:vSession,muscles:vMuscles,muscle:vMuscle,settings:vSettings,exercise:vExercise,plates:vPlates,body:vBody};
-const TABS=[['today','Today','<path d="M3 12h4l3-7 4 14 3-7h4"/>'],['routines','Routines','<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>'],
+const VIEWS={today:vToday,routines:vRoutines,routine:vRoutine,edit:vEdit,picker:vPicker,workout:vWorkout,history:vHistory,session:vSession,muscles:vMuscles,muscle:vMuscle,settings:vSettings,exercise:vExercise,plates:vPlates,body:vBody,build:vBuild,equip:vEquip,mgroups:vMgroups,swap:vSwap};
+const TABS=[['today','Today','<path d="M3 12h4l3-7 4 14 3-7h4"/>'],['build','Workout','<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>'],['routines','Routines','<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>'],
  ['history','History','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['muscles','Muscles','<circle cx="12" cy="4.5" r="2.5"/><path d="M5 9l7 1 7-1M12 10v5M12 15l-3 6M12 15l3 6"/>']];
 function render(){
  if(!db.settings.onboarded){renderOnboard();return}
@@ -1073,6 +1218,7 @@ function render(){
  $('#tabs').innerHTML=TABS.map(([v,l,ic])=>'<button data-act="tab" data-v="'+v+'" class="'+(nav[0].v===v?'on':'')+'" aria-current="'+(nav[0].v===v?'page':'false')+'"><svg class="icon" viewBox="0 0 24 24">'+ic+'</svg>'+l+'</button>').join('');
  const vk=nav.length+':'+e.v+':'+(e.id||e.m||'');if(vk!==lastViewKey){window.scrollTo(0,0);lastViewKey=vk}
  mount3D();
+ schedPaint();
  tick();
 }
 function tick(){
@@ -1089,7 +1235,7 @@ setInterval(tick,500);
 const ACT={
  back:()=>back(),
  tab:d=>tab(d.v),
- go:d=>go(d.v,{id:d.id,m:d.m}),
+ go:d=>go(d.v,{id:d.id,m:d.m,for:d.for,i:d.i}),
  resume:()=>{if(topv().v!=='workout')go('workout')},
  start:d=>startWorkout(db.routines.find(r=>r.id===d.id)),
  quick:()=>startWorkout(null),
@@ -1127,6 +1273,20 @@ const ACT={
  rmex:()=>{const A=db.active;ask('Remove exercise?',getEx(A.ex[A.idx].id).n+' and its sets will be removed from this workout.','Remove',()=>{A.ex.splice(A.idx,1);save();render()},true)},
  discard:()=>ask('Discard workout?','Nothing from this workout will be saved.','Discard',()=>{db.active=null;restEnd=0;save();tab('today')},true),
  finish:()=>finish(),
+ bstart:()=>{const B=ensureBuild();if(!B.ex.length)return;startWorkout({id:null,name:B.m.map(mName).join(', ')+' workout',ex:B.ex.map(e=>({id:e.id,sets:e.sets,reps:e.reps}))})},
+ bshuffle:()=>{rebuild(true);render();toast('New exercises picked')},
+ bremove:()=>{const e=topv();db.build.ex.splice(+e.i,1);save();back()},
+ eqt:d=>{let my=myEq().slice();if(my.includes(d.q)){if(my.length===1){toast('Keep at least one');return}my=my.filter(q=>q!==d.q)}else my.push(d.q);db.settings.equip=my;rebuild();render()},
+ eqpre:d=>{const p=EQ_PRESETS.find(q=>q[0]===d.k);db.settings.equip=p[2].slice();rebuild();render()},
+ mgt:d=>{const B=ensureBuild();if(B.m.includes(d.m)){if(B.m.length===1){toast('Pick at least one');return}B.m=B.m.filter(q=>q!==d.m)}else B.m.push(d.m);rebuild();render()},
+ mgpre:d=>{const B=ensureBuild();B.m=SPLITS.find(q=>q[0]===d.l)[1].slice();rebuild();render()},
+ mgauto:()=>{const B=ensureBuild();B.m=autoMuscles();rebuild();render();toast('Picked your freshest muscles')},
+ mmode:d=>{topv().r=+d.r;render()},
+ swapx:d=>{const e=topv(),x=getEx(d.id);
+  if(e.for==='build'){const it=db.build.ex[+e.i];it.id=x.id;if(x.u==='sec')it.reps=45;else if(it.reps===45)it.reps=10;save();back();toast('Swapped to '+x.n);return}
+  const A=db.active,cur=A.ex[A.idx],doit=()=>{const tg=x.u==='sec'?45:(cur.t&&cur.t!==45?cur.t:10),sg=suggest(x.id,tg);
+   A.ex[A.idx]={id:x.id,t:tg,ss:cur.ss,sets:cur.sets.map((q,j)=>({w:sg&&sg.up?sg.w:lastW(x.id,j),r:tg,done:false,wu:q.wu}))};save();back();toast('Swapped to '+x.n)};
+  if(cur.sets.some(q=>q.done))ask('Swap exercise?','Your ticked sets for '+getEx(cur.id).n+' will be cleared.','Swap',doit,true);else doit()},
  mstart:d=>{const r=db.settings.goal==='strength'?5:10;startWorkout({id:null,name:mName(d.m)+' workout',ex:musclePlan(d.m).map(x=>({id:x.id,sets:3,reps:x.u==='sec'?45:r}))})},
  plates:d=>go('plates',{w:d.w||''}),
  sugg:d=>{db.settings.suggest=d.v==='1';save();render()},
@@ -1144,7 +1304,7 @@ const ACT={
  repeat:d=>{const h=db.history.find(x=>x.id===d.id);startWorkout({id:h.rid,name:h.name,ex:h.ex.map(e=>({id:e.id,sets:e.sets.length,reps:e.sets[0].r}))})},
  delS:d=>ask('Delete workout?','It will be removed from your history and charts.','Delete',()=>{db.history=db.history.filter(h=>h.id!==d.id);save();back()},true),
  period:d=>{topv().p=+d.p;render()},
- map:(d,t,ev)=>{const s=ev.target.closest('[data-m]');if(s)go('muscle',{m:s.dataset.m})},
+ map:(d,t,ev)=>{if(ev.target.tagName==='CANVAS'){const k=figHit(ev.target,ev);if(k)go('muscle',{m:k});return}const s=ev.target.closest('[data-m]');if(s)go('muscle',{m:s.dataset.m})},
  unit:d=>{db.settings.unit=d.u;save();render()},
  export:()=>{const b=new Blob([JSON.stringify(db,null,1)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(b);a.download='reptrack-backup-'+dkey()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},
@@ -1154,6 +1314,7 @@ const ACT={
 function addPicked(id){
  const e=topv(),x=getEx(id),below=nav[nav.length-2];
  if(e.for==='edit'&&below&&below.draft){below.draft.ex.push({id,sets:3,reps:x.u==='sec'?45:10})}
+ else if(e.for==='build'){const B=ensureBuild();B.ex.push({id,sets:3,reps:x.u==='sec'?45:10});save()}
  else if(db.active){const tg=x.u==='sec'?45:10,sg=suggest(id,tg);db.active.ex.push({id,t:tg,sets:Array.from({length:3},(_,j)=>({w:sg&&sg.up?sg.w:lastW(id,j),r:tg,done:false}))});db.active.idx=db.active.ex.length-1;save()}
  back();toast('Added '+x.n);
 }

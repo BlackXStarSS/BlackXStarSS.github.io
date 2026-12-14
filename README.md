@@ -8,7 +8,7 @@ A phone app for gym goers: routines, set-by-set workout logging with a rest time
 
 ## Put it online for free with GitHub Pages (about 5 minutes)
 1. Sign in at github.com → **New repository** → name it `reptrack` → **Public** → Create.
-2. **Add file → Upload files** → drag in all 9 files from this folder (`index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `body-male.glb`, `body-female.glb`, `MODEL-CREDITS.md`, `README.md`) → **Commit changes**.
+2. **Add file → Upload files** → drag in all 11 files from this folder (`index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `body-male.glb`, `body-female.glb`, `figure.png`, `figure-id.png`, `MODEL-CREDITS.md`, `README.md`) → **Commit changes**.
 3. **Settings → Pages** → Source **Deploy from a branch**, Branch **main**, Folder **/ (root)** → Save.
 4. After about a minute it's live at `https://YOUR-USERNAME.github.io/reptrack/`.
 
