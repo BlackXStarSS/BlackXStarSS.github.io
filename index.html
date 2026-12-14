@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0d">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -187,7 +187,67 @@ select{appearance:none}
 #toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--page-text);color:var(--page-bg);padding:9px 16px;border-radius:99px;font-weight:600;font-size:14px;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s ease-out}
 #toast.show{opacity:1}
 .spark{width:100%;height:46px;display:block;margin-top:10px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}.dot.on{transform:none}}
+/* ---------- Sleek dark theme (electric blue) ---------- */
+:root{--page-bg:#000;--page-card:#121216;--page-card2:#1c1c22;--page-line:rgba(255,255,255,.07);--page-text:#f5f5f7;--page-muted:#8b8b95;--page-lime:#2e8bff;--page-pink:#ff4d6d;--page-glow:rgba(46,139,255,.38);--page-edge:rgba(255,255,255,.07)}
+html{background:#000}
+body{background:radial-gradient(900px 420px at 50% -160px,rgba(46,139,255,.16),rgba(46,139,255,0) 70%) no-repeat,#000;min-height:100vh;-webkit-font-smoothing:antialiased}
+button{transition:transform .15s ease-out,background-color .2s ease-out,opacity .2s}
+button:active:not(:disabled){transform:scale(.97)}
+input,select{background:#17171c;border:1px solid var(--page-edge);border-radius:12px;padding:11px 13px}
+input:focus,select:focus{border-color:var(--page-lime);box-shadow:0 0 0 3px rgba(46,139,255,.2)}
+.big{font-size:34px;letter-spacing:-.035em}
+.date{font-weight:600;letter-spacing:.01em}
+.card,.list,details{background:linear-gradient(180deg,#16161b 0%,#0f0f13 100%);border:1px solid var(--page-edge);border-radius:22px}
+.card{padding:18px}
+.card h3{font-size:16px;letter-spacing:-.01em}
+.stats div{background:linear-gradient(180deg,#16161b,#0f0f13);border:1px solid var(--page-edge);border-radius:18px;padding:14px}
+.stats b{font-size:22px;letter-spacing:-.02em}
+.num{font-size:60px;letter-spacing:-.045em}
+.num.lime{color:#fff;text-shadow:0 0 28px var(--page-glow)}
+.sec{font-size:21px;letter-spacing:-.02em}
+.row{border-bottom:1px solid var(--page-line)}
+.row:active{background:rgba(255,255,255,.04)}
+.row.sel{background:rgba(46,139,255,.12)}
+.btn{border-radius:16px}
+.btn.lime{background:linear-gradient(180deg,#4fa2ff 0%,#1f78ff 100%);color:#fff;box-shadow:0 10px 26px -10px var(--page-glow),inset 0 1px 0 rgba(255,255,255,.28)}
+.btn.ghost{background:#17171c;border:1px solid var(--page-edge);color:var(--page-text)}
+.btn.small{border-radius:13px}
+.btn.dangerbtn{background:linear-gradient(180deg,#ff6b84,#ff3b5c);box-shadow:0 10px 26px -12px rgba(255,77,109,.5)}
+.chip{background:#17171c;border:1px solid var(--page-edge)}
+.chip.on{background:var(--page-lime);border-color:transparent;color:#fff;box-shadow:0 4px 14px -6px var(--page-glow)}
+.seg{background:#141418;border:1px solid var(--page-edge);border-radius:13px}
+.seg button{border-radius:10px}
+.seg button.on{background:#2a2a32;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.week i{background:#1c1c22}
+.week i.on{background:var(--page-lime);box-shadow:0 0 14px -2px var(--page-glow)}
+.week i.today{box-shadow:0 0 0 2px #fff}
+.week i.on.today{box-shadow:0 0 0 2px #fff,0 0 14px -2px var(--page-glow)}
+.cells i{background:#1c1c22}
+.cells i.on{background:var(--page-lime)}
+.stepper button{background:#1c1c22;border:1px solid var(--page-edge)}
+.moods button{background:#17171c;border:1px solid var(--page-edge)}
+.moods button.on,.obdays button.on{background:var(--page-lime);color:#fff;border-color:transparent}
+.obdays button{background:#17171c;border:1px solid var(--page-edge)}
+.sets{background:linear-gradient(180deg,#16161b,#0f0f13);border:1px solid var(--page-edge);border-radius:20px}
+.setrow input{background:#1c1c22}
+.ring{border-color:#3a3a44}
+.setrow.done .ring{background:var(--page-lime);border-color:var(--page-lime);color:#fff;box-shadow:0 0 12px -2px var(--page-glow)}
+.setrow.wu.done .ring{background:#24456e;border-color:#24456e}
+.dot{background:#26262e}.dot.full{background:#1d4f8c}
+.badge{color:#fff}
+.resume{background:linear-gradient(180deg,#4fa2ff,#1f78ff);color:#fff;border-radius:16px;box-shadow:0 10px 26px -12px var(--page-glow)}
+.obdots i{background:#1c1c22}
+.startbar{background:linear-gradient(rgba(0,0,0,0),#000 40%)}
+.tabbar{background:rgba(12,12,15,.72);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-top:1px solid var(--page-edge)}
+.tabbar button{gap:3px}
+.tabbar button.on{color:var(--page-lime)}
+.tabbar button.on .icon{filter:drop-shadow(0 0 6px var(--page-glow))}
+#restbar{background:rgba(28,28,34,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--page-edge);border-radius:20px}
+#restbar button{background:rgba(255,255,255,.08);border-radius:11px}
+#sheet{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#sheet .box{background:#121216;border-top:1px solid var(--page-edge);border-radius:26px 26px 0 0}
+#toast{background:rgba(40,40,48,.92);color:var(--page-text);border:1px solid var(--page-edge);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.dot.on{transform:none}button:active:not(:disabled){transform:none}}
 </style>
 </head>
 <body>
@@ -640,7 +700,7 @@ function vToday(){
  if(ws.length>1){const mn=Math.min(...ws),mx=Math.max(...ws),rg=mx-mn||1;
   const pts=ws.map((v,i)=>(i/(ws.length-1)*300).toFixed(1)+','+(40-(v-mn)/rg*34).toFixed(1)).join(' ');
   const ch=ws[ws.length-1]-ws[0];
-  spark='<svg class="spark" viewBox="-4 0 308 46" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="#b6f23a" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><p class="p muted">'+(ch>0?'+':'')+fmt1(ch)+' '+unit()+' over your last '+ws.length+' entries</p>'}
+  spark='<svg class="spark" viewBox="-4 0 308 46" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="#2e8bff" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><p class="p muted">'+(ch>0?'+':'')+fmt1(ch)+' '+unit()+' over your last '+ws.length+' entries</p>'}
  const startCard=db.active
   ?'<div class="card"><h3>Workout in progress</h3><p class="p muted">'+esc(db.active.name)+'</p><div style="height:12px"></div><button class="btn lime" data-act="resume">Resume workout</button></div>'
   :'<div class="card"><h3>'+(next?'Up next: '+esc(next.name):'Start training')+'</h3><p class="p muted">'+(next?next.ex.length+' exercises · '+esc(next.goal||''):'Create a routine to get started.')+'</p><div style="height:12px"></div>'
@@ -768,7 +828,7 @@ function finish(force){
 function bars(vals,color,y,mo){
  const n=vals.length,W=300,H=110,step=W/n,bw=Math.max(2,step*.58),mx=Math.max(...vals)||1;
  let s='';
- vals.forEach((v,i)=>{const h=v?Math.max(4,v/mx*88):3;s+='<rect x="'+(i*step+(step-bw)/2).toFixed(1)+'" y="'+(92-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="1.5" fill="'+(v?color:'#2c2c31')+'"/>'});
+ vals.forEach((v,i)=>{const h=v?Math.max(4,v/mx*88):3;s+='<rect x="'+(i*step+(step-bw)/2).toFixed(1)+'" y="'+(92-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="1.5" fill="'+(v?color:'#1d1d23')+'"/>'});
  const mon=new Date(y,mo,1).toLocaleString('en-US',{month:'short'});
  [1,8,15,22,29].filter(d=>d<=n).forEach(d=>{s+='<text x="'+((d-1)*step+step/2).toFixed(1)+'" y="106" fill="#8e8e93" font-size="9" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif">'+mon+' '+d+'</text>'});
  return '<svg class="chart" viewBox="0 0 300 '+H+'" role="img" aria-label="Daily chart">'+s+'</svg>';
@@ -784,7 +844,7 @@ function vHistory(e){
  const isNow=y===new Date().getFullYear()&&mo===new Date().getMonth();
  return{title:month+' '+y,
   right:'<button class="navbtn" data-act="month" data-d="-1" aria-label="Previous month">‹</button><button class="navbtn" data-act="month" data-d="1" aria-label="Next month" '+(isNow?'disabled':'')+'>›</button>',
-  body:'<div class="card"><h3>Workouts</h3><div class="num lime">'+cnt+'</div><p class="p">You worked out '+cnt+' time'+(cnt===1?'':'s')+' in the month of '+month+'.</p>'+bars(mins,'#b6f23a',y,mo)+'<p class="p muted" style="font-size:12px">Bar height = minutes trained that day</p></div>'
+  body:'<div class="card"><h3>Workouts</h3><div class="num lime">'+cnt+'</div><p class="p">You worked out '+cnt+' time'+(cnt===1?'':'s')+' in the month of '+month+'.</p>'+bars(mins,'#2e8bff',y,mo)+'<p class="p muted" style="font-size:12px">Bar height = minutes trained that day</p></div>'
   +'<div class="card"><h3>Calories</h3><div class="num pink">'+fmt(kcal)+'</div><p class="p">kcal burned lifting (estimate from time and body weight)</p>'+bars(kc,'#ff375f',y,mo)+'</div>'
   +'<div class="stats"><div><b>'+(tm>=60?fmt1(tm/60)+' h':tm+' min')+'</b><span>Time</span></div><div><b>'+fmt(sets)+'</b><span>Sets</span></div><div><b>'+(vol>=10000?fmt1(vol/1000)+'k':fmt(vol))+'</b><span>'+unit()+' lifted</span></div></div>'
   +'<h2 class="sec">Last 12 weeks</h2>'+weeklyCard()+'<h2 class="sec">Workouts</h2>'
@@ -943,8 +1003,8 @@ function lineChart(vals){
  if(vals.length<2)return '<p class="p muted">Log this exercise in two workouts to see your progress line.</p>';
  const mn=Math.min(...vals),mx=Math.max(...vals),rg=mx-mn||1;
  const P=vals.map((v,i)=>[4+i/(vals.length-1)*292,92-(v-mn)/rg*78]);
- return '<svg class="chart" viewBox="0 0 300 100" role="img" aria-label="Progress chart"><polyline points="'+P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')+'" fill="none" stroke="#b6f23a" stroke-width="2.5" stroke-linejoin="round"/>'
-  +P.map(q=>'<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3" fill="#b6f23a"/>').join('')+'</svg>';
+ return '<svg class="chart" viewBox="0 0 300 100" role="img" aria-label="Progress chart"><polyline points="'+P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')+'" fill="none" stroke="#2e8bff" stroke-width="2.5" stroke-linejoin="round"/>'
+  +P.map(q=>'<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3" fill="#2e8bff"/>').join('')+'</svg>';
 }
 function vExercise(e){
  const x=getEx(e.id),u=unit(),runs=[];
@@ -966,7 +1026,7 @@ function vExercise(e){
 function wbars(vals,lab,f){
  const n=vals.length,step=300/n,bw=step*.6,mx=Math.max(...vals)||1,F='font-family="-apple-system,system-ui,sans-serif"';let s='';
  vals.forEach((x,i)=>{const h=x?Math.max(4,x/mx*72):3,X=i*step+(step-bw)/2;
-  s+='<rect x="'+X.toFixed(1)+'" y="'+(88-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(x?'#b6f23a':'#2c2c31')+'"/>';
+  s+='<rect x="'+X.toFixed(1)+'" y="'+(88-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(x?'#2e8bff':'#1d1d23')+'"/>';
   if(x&&(x===mx||i===n-1))s+='<text x="'+(X+bw/2).toFixed(1)+'" y="'+(84-h).toFixed(1)+'" fill="#f5f5f7" font-size="9" font-weight="600" text-anchor="middle" '+F+'>'+f(x)+'</text>'});
  lab.forEach((d,i)=>{if(i%3===0||i===n-1){const last=i===n-1;s+='<text x="'+(last?300:i*step+step/2).toFixed(1)+'" y="104" fill="#8e8e93" font-size="9" text-anchor="'+(last?'end':'middle')+'" '+F+'>'+d.toLocaleString('en-US',{month:'short',day:'numeric'})+'</text>'}});
  return '<svg class="chart" viewBox="0 0 300 110" role="img" aria-label="Weekly chart">'+s+'</svg>';
@@ -993,7 +1053,7 @@ function plateHTML(e){
  for(const q of P){while(rem+1e-9>=q){out.push(q);rem=Math.round((rem-q)*100)/100}}
  const side=out.reduce((a,b)=>a+b,0),loaded=bar+2*side;
  let x=44,g='<rect x="0" y="66" width="300" height="8" rx="2" fill="#5a5a60"/><rect x="30" y="54" width="10" height="32" rx="2" fill="#8e8e93"/>';
- out.forEach(q=>{const h=Math.round(34+q/P[0]*86),w=q>=10?16:11;g+='<rect x="'+x+'" y="'+(70-h/2)+'" width="'+w+'" height="'+h+'" rx="3" fill="#b6f23a" stroke="#0b0b0d" stroke-width="1.5"/>';x+=w+2});
+ out.forEach(q=>{const h=Math.round(34+q/P[0]*86),w=q>=10?16:11;g+='<rect x="'+x+'" y="'+(70-h/2)+'" width="'+w+'" height="'+h+'" rx="3" fill="#2e8bff" stroke="#000" stroke-width="1.5"/>';x+=w+2});
  const groups=P.map(q=>[q,out.filter(z=>z===q).length]).filter(z=>z[1]);
  return '<div class="card"><h3>Load on each side</h3><svg class="chart" viewBox="0 0 300 140" role="img" aria-label="Plates on one side of the bar">'+g+'</svg>'
   +(groups.length?'<div class="list" style="background:var(--page-card2);margin:12px 0 0">'+groups.map(z=>'<div class="kv"><span>'+fmtP(z[0])+' '+u+' plate</span><span class="mono">× '+z[1]+'</span></div>').join('')+'</div>':'<p class="p muted">Just the empty bar.</p>')
