@@ -4,7 +4,9 @@
 
 RepTrack's changes: smoothed the head, filled gaps at the wrists, ankles, neck, waist and hips, rendered flat front and back views in grey with dark lines between muscles, and made a matching map of 16 muscle areas used for highlighting and tapping.
 
-**Licence:** these two images are shared under Creative Commons Attribution-ShareAlike 4.0 International — https://creativecommons.org/licenses/by-sa/4.0/. If you change them and share them, use the same licence and keep these credits.
+`muscle-demo.bin` (the moving 3D body in the exercise demos) is made from the same Hoik muscle model and the same RepTrack fixes, packed into a small file and rigged to a simple skeleton so it can act out each exercise.
+
+**Licence:** these two images and `muscle-demo.bin` are shared under Creative Commons Attribution-ShareAlike 4.0 International — https://creativecommons.org/licenses/by-sa/4.0/. If you change them and share them, use the same licence and keep these credits.
 
 # 3D body credits
 

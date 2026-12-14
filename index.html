@@ -58,7 +58,9 @@ button:focus-visible{outline:2px solid var(--page-lime);outline-offset:2px}
 .mini{width:34px;height:76px;flex:none}
 .bigfig{height:230px;width:auto;display:block;margin:0 auto}
 .demo{background:radial-gradient(120% 90% at 50% 30%,#14213d 0%,#0b0f1a 60%,#08090d 100%);border:1px solid var(--page-edge,#222);border-radius:22px;overflow:hidden;margin:0 0 12px}
-.demo3d{display:block;width:100%;height:280px;touch-action:pan-y;cursor:grab}
+.demostage{position:relative}
+.demo3d{display:block;width:100%;height:300px;touch-action:pan-y;cursor:grab}
+.demogl{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .demo .bigfig{margin:12px auto}
 .demobar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 10px;font-size:12px;color:var(--page-muted)}
 .demobar button{color:var(--page-lime);font-weight:700;font-size:13px;padding:4px 8px}
@@ -1467,13 +1469,17 @@ function vSettings(){
   +'<label class="btn ghost" style="cursor:pointer">Restore from backup<input type="file" accept="application/json,.json" data-ch="import" hidden></label>'
   +'<button class="link danger" data-act="reset">Erase all data</button>'
   +'<p class="p muted" style="text-align:center;font-size:12px">RepTrack · '+db.history.length+' workouts saved</p>'
-  +'<p class="p muted" style="text-align:center;font-size:11px;line-height:1.5">Muscle figure (figure.png, figure-id.png) rendered by RepTrack from the Hoik muscle model (github.com/kalibismail/hoik-muscle-model), adapted from Z-Anatomy by Gauthier Kervyn and BodyParts3D, © The Database Center for Life Science. Licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). 3D body files made from MakeHuman (CC0 1.0).</p>'}
+  +'<p class="p muted" style="text-align:center;font-size:11px;line-height:1.5">Muscle figure (figure.png, figure-id.png) and 3D exercise demo body (muscle-demo.bin) made by RepTrack from the Hoik muscle model (github.com/kalibismail/hoik-muscle-model), adapted from Z-Anatomy by Gauthier Kervyn and BodyParts3D, © The Database Center for Life Science. Licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). 3D body files made from MakeHuman (CC0 1.0).</p>'}
 }
 
 /*DEMO3D-START*/
 const DM=(()=>{
 const D=Math.PI/180;
-const LN={hipW:.095,thigh:.43,shin:.42,foot:.15,belly:.25,chest:.25,shW:.185,uarm:.29,farm:.26,hand:.07,neck:.07,head:.105};
+const LN={hipW:.09,thigh:.44,shin:.36,foot:.17,belly:.31,chest:.32,shW:.17,shY:-.045,uarm:.315,farm:.26,hand:.09,neck:.07,head:.105};
+const I3=[[1,0,0],[0,1,0],[0,0,1]];
+const aa=(k,a)=>{const c=Math.cos(a),s=Math.sin(a),t=1-c,x=k[0],y=k[1],z=k[2];return[[c+x*x*t,x*y*t-z*s,x*z*t+y*s],[y*x*t+z*s,c+y*y*t,y*z*t-x*s],[z*x*t-y*s,z*y*t+x*s,c+z*z*t]]};
+const tr=M=>[[M[0][0],M[1][0],M[2][0]],[M[0][1],M[1][1],M[2][1]],[M[0][2],M[1][2],M[2][2]]];
+let LASTF=null;
 const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[[1,0,0],[0,c,-s],[0,s,c]]};
 const ry=a=>{const c=Math.cos(a),s=Math.sin(a);return[[c,0,s],[0,1,0],[-s,0,c]]};
 const rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[[c,-s,0],[s,c,0],[0,0,1]]};
@@ -1489,35 +1495,39 @@ const side=(v,i)=>Array.isArray(v)?v[i]:(v||0);
 function fk(p){
  const T=mm(mm(rx((p.lean||0)*D),rz((p.rl||0)*D)),ry((p.tw||0)*D));
  const up=mv(T,[0,1,0]),fw=mv(T,[0,0,1]),rt=mv(T,[1,0,0]);
- const J={pel:[0,0,0]};
+ const J={pel:[0,0,0]},BF=[],lean=(p.lean||0),fp=lean>0?.55:.3;BF[0]={R:rx(fp*lean*D),o:[0,0,0]};BF[1]={R:T,o:[0,0,0]};
+ BF[13]={R:mm(mm(rx(lean*(1+fp)/2*D),rz((p.rl||0)/2*D)),ry((p.tw||0)/2*D)),o:[0,0,0]};
  J.mid=sc(up,LN.belly);J.nk=ad(J.mid,sc(up,LN.chest));
  const sh=(p.sh||0)*.045;
  J.hd=ad(ad(J.nk,sc(up,LN.neck+LN.head*.9)),sc(fw,Math.sin((p.hd||0)*D)*.06));
  J.hd=ad(J.hd,sc(rt,Math.sin((p.hr||0)*D)*.08));
+ BF[2]={R:mm(T,mm(rx(.4*(p.hd||0)*D),rz(-.45*(p.hr||0)*D))),o:J.nk};
  [-1,1].forEach((s,i)=>{const k=s<0?'L':'R';
-  const S0=ad(ad(J.nk,sc(rt,s*LN.shW)),sc(up,-.035+sh));J['sh'+k]=S0;
+  const S0=ad(ad(J.nk,sc(rt,s*LN.shW)),sc(up,LN.shY+sh));J['sh'+k]=S0;
   const M=mm(T,mm(rx(-side(p.F,i)*D),rz(s*side(p.A,i)*D)));
   const u=mv(M,[0,-1,0]);let f=mv(M,[0,0,1]);f=rot(f,u,-s*side(p.Rr,i)*D);
   const E=side(p.E,i)*D,fa=ad(sc(u,Math.cos(E)),sc(f,Math.sin(E)));
-  J['el'+k]=ad(S0,sc(u,LN.uarm));J['wr'+k]=ad(J['el'+k],sc(fa,LN.farm));J['ha'+k]=ad(J['wr'+k],sc(fa,LN.hand));
+  const Mf=mm(aa(u,-s*side(p.Rr,i)*D),M);BF[3+2*i]={R:Mf,o:S0};
+  J['el'+k]=ad(S0,sc(u,LN.uarm));BF[4+2*i]={R:mm(aa(nz(cr(u,f)),E),Mf),o:J['el'+k]};J['wr'+k]=ad(J['el'+k],sc(fa,LN.farm));J['ha'+k]=ad(J['wr'+k],sc(fa,LN.hand));
   const H0=[s*LN.hipW,0,0];J['hp'+k]=H0;
   const ML=mm(rx(-side(p.H,i)*D),rz(s*side(p.Ab,i)*D)),t=mv(ML,[0,-1,0]),fl=mv(ML,[0,0,1]);
-  const K=side(p.K,i)*D,shn=sb(sc(t,Math.cos(K)),sc(fl,Math.sin(K))),ant=ad(sc(fl,Math.cos(K)),sc(t,Math.sin(K)));
-  J['kn'+k]=ad(H0,sc(t,LN.thigh));J['an'+k]=ad(J['kn'+k],sc(shn,LN.shin));
+  BF[7+3*i]={R:ML,o:H0};
+  const K=side(p.K,i)*D,Rsh=mm(aa(nz(cr(fl,t)),K),ML),shn=sb(sc(t,Math.cos(K)),sc(fl,Math.sin(K))),ant=ad(sc(fl,Math.cos(K)),sc(t,Math.sin(K)));
+  J['kn'+k]=ad(H0,sc(t,LN.thigh));J['an'+k]=ad(J['kn'+k],sc(shn,LN.shin));BF[8+3*i]={R:Rsh,o:J['kn'+k]};
   const pf=side(p.Pf,i)*D;let ft;
-  if(p.flat){const yo=s*8*D;ft=[Math.sin(yo)*Math.cos(pf),-Math.sin(pf),Math.cos(yo)*Math.cos(pf)]}
-  else ft=nz(ad(sc(ant,Math.cos(pf)),sc(shn,Math.sin(pf))));
+  if(p.flat){const yo=s*8*D;ft=[Math.sin(yo)*Math.cos(pf),-Math.sin(pf),Math.cos(yo)*Math.cos(pf)];BF[9+3*i]={R:mm(ry(yo),rx(pf)),o:J['an'+k]}}
+  else{ft=nz(ad(sc(ant,Math.cos(pf)),sc(shn,Math.sin(pf))));BF[9+3*i]={R:mm(aa(mv(Rsh,[1,0,0]),pf),Rsh),o:J['an'+k]}}
   J['to'+k]=ad(ad(J['an'+k],sc(ft,LN.foot)),[0,0,0]);J['he'+k]=ad(J['an'+k],sc(ft,-.04));
  });
  J.glL=ad(ad(J.hpL,sc(fw,-.06)),[0,.02,0]);J.glR=ad(ad(J.hpR,sc(fw,-.06)),[0,.02,0]);
  J.glL=ad(J.hpL,sc(mv(T,[0,0,-1]),.03));J.glR=ad(J.hpR,sc(mv(T,[0,0,-1]),.03));
- return J;
+ LASTF=BF;return J;
 }
 const RAD={hd:.105,nk:.05,mid:.12,pel:.11,shL:.06,shR:.06,elL:.045,elR:.045,wrL:.035,wrR:.035,haL:.035,haR:.035,hpL:.08,hpR:.08,knL:.06,knR:.06,anL:.045,anR:.045,toL:.03,toR:.03,heL:.035,heR:.035,glL:.08,glR:.08};
 const GRP={hands:['haL','haR','wrL','wrR'],feet:['toL','toR','heL','heR','anL','anR'],toes:['toL','toR'],knees:['knL','knR'],elbows:['elL','elR'],shoulders:['shL','shR','nk'],hips:['pel','hpL','hpR','glL','glR'],head:['hd'],back:['nk','mid','shL','shR'],bott:['pel','glL','glR']};
 const minY=(J,g)=>Math.min(...GRP[g].map(k=>J[k][1]-RAD[k]));
 function place(p){
- const J=fk(p),G=mm(mm(ry((p.yb||0)*D),rx((p.pitch||0)*D)),rz((p.roll||0)*D));
+ const J=fk(p),G=mm(mm(ry((p.yb||0)*D),rx((p.pitch||0)*D)),rz((p.roll||0)*D)),BF=LASTF.map(b=>({R:mm(G,b.R),o:mv(G,b.o)}));
  for(const k in J)J[k]=mv(G,J[k]);
  let dy=0,dx=0,dz=0;const o=p.o||'g';
  const mid=(a,b)=>sc(ad(J[a],J[b]),.5);
@@ -1530,6 +1540,8 @@ function place(p){
   const a=an==='feet'?mid('anL','anR'):an==='hands'?mid('haL','haR'):an==='mid'?J.mid:J.pel;dx=-a[0];dz=-a[2]}
  dy+=(p.jy||0);
  for(const k in J)J[k]=[J[k][0]+dx,J[k][1]+dy,J[k][2]+dz];
+ BF.forEach(b=>b.o=[b.o[0]+dx,b.o[1]+dy,b.o[2]+dz]);
+ Object.defineProperty(J,'_F',{value:BF});Object.defineProperty(J,'_o',{value:o});Object.defineProperty(J,'_jy',{value:p.jy||0});
  return J;
 }
 function solve(p){
@@ -1554,7 +1566,7 @@ const lerp=(a,b,w)=>{const q=Object.assign({},w<.5?a:b);
 const ST=P({});
 const SQ=P({lean:38,H:105,K:118,Ab:12,A:10,F:[60,60],E:20});
 const ALL4={lean:90,H:0,K:90,F:90,A:4,E:0,flat:0,c:[['hands'],['knees']],cax:'pitch',pc:[-40,40]};
-const PL={pitch:70,F:90,A:4,E:0,flat:0,Pf:20,c:[['hands'],['toes']],cax:'pitch',pc:[30,100]};
+const PL={pitch:70,F:76,A:4,E:0,flat:0,Pf:20,c:[['hands'],['toes']],cax:'pitch',pc:[30,100]};
 const PLE={pitch:80,F:90,E:90,A:8,flat:0,Pf:20,c:[['elbows'],['toes']],cax:'pitch',pc:[40,100]};
 const SUP={pitch:-90,flat:0,A:8,E:10,anc:'mid'};
 const PRN={pitch:90,flat:0,A:8,E:10,Pf:40,anc:'mid'};
@@ -1562,7 +1574,7 @@ const FS={H:90,K:5,flat:0,anc:'hips',A:8,E:10,Pf:-10};          // sitting on fl
 const KN={H:0,K:92,flat:0,Pf:60,anc:'knees'};                     // kneeling upright
 const BOX={F:[30,30],A:12,E:[125,125],Rr:0,lean:6,K:18,H:[14,-6],Ab:10};
 const LUNGE={H:[95,-22],K:[95,105],Pf:[0,55],flat:0};
-const HANG={o:'hang',A:165,Rr:90,E:5,K:25,H:10,flat:0,Pf:30};
+const HANG={o:'hang',hy:2.25,A:165,Rr:90,E:5,K:25,H:10,flat:0,Pf:30};
 const X={};
 const pp=(a,b,o)=>Object.assign({k:[a,b],st:'pp'},o||{});
 const alt=(a,b,o)=>Object.assign({k:[a,b],st:'alt'},o||{});
@@ -1603,9 +1615,9 @@ X.seatcurl=pp(P({o:'seat',H:90,K:5,flat:0,A:15}),P({o:'seat',H:90,K:105,flat:0,A
 X.adduct=pp(P({o:'seat',H:90,K:90,Ab:40,flat:0,A:15}),P({o:'seat',H:90,K:90,Ab:4,flat:0,A:15}),{prop:'seat',cam:10});
 X.abduct=pp(P({o:'seat',H:90,K:90,Ab:4,flat:0,A:15}),P({o:'seat',H:90,K:90,Ab:40,flat:0,A:15}),{prop:'seat',cam:10});
 X.seatcalf=pp(P({o:'seat',H:90,K:90,flat:1,A:15,F:30,E:60}),P({o:'seat',H:90,K:90,flat:1,Pf:30,A:15,F:30,E:60}),{prop:'seat',cam:80});
-X.bridge=pp(Object.assign({},SUP,{H:55,K:110,A:12,c:[['back'],['feet']],pc:[-110,-60]}),Object.assign({},SUP,{H:-5,K:85,A:12,c:[['back'],['feet']],pc:[-110,-60]}),{cam:80});
-X.bridge1=pp(Object.assign({},SUP,{H:[55,95],K:[110,0],A:12,c:[['back'],['feet']],pc:[-110,-60]}),Object.assign({},SUP,{H:[-5,30],K:[85,0],A:12,c:[['back'],['feet']],pc:[-110,-60]}),{cam:80});
-X.frog=pp(Object.assign({},SUP,{H:45,K:120,Ab:50,A:12,c:[['back'],['feet']],pc:[-110,-60]}),Object.assign({},SUP,{H:-5,K:110,Ab:50,A:12,c:[['back'],['feet']],pc:[-110,-60]}),{cam:60});
+X.bridge=pp(Object.assign({},SUP,{H:55,K:110,A:12,c:[['back'],['feet']],pc:[-150,-40]}),Object.assign({},SUP,{H:-5,K:85,A:12,c:[['back'],['feet']],pc:[-150,-40]}),{cam:80});
+X.bridge1=pp(Object.assign({},SUP,{H:[55,95],K:[110,0],A:12,c:[['back'],['feet']],pc:[-150,-40]}),Object.assign({},SUP,{H:[-5,30],K:[85,0],A:12,c:[['back'],['feet']],pc:[-150,-40]}),{cam:80});
+X.frog=pp(Object.assign({},SUP,{H:45,K:120,Ab:50,A:12,c:[['back'],['feet']],pc:[-150,-40]}),Object.assign({},SUP,{H:-5,K:110,Ab:50,A:12,c:[['back'],['feet']],pc:[-150,-40]}),{cam:60});
 X.hipthrust=pp(Object.assign({},SUP,{H:75,K:120,F:80,A:30,E:60,c:[['shoulders',.48],['feet',0]],pc:[-110,-30]}),Object.assign({},SUP,{H:-2,K:88,F:80,A:30,E:60,c:[['shoulders',.48],['feet',0]],pc:[-110,-30]}),{prop:'bar+bench',cam:80});
 X.kickback=alt(P({lean:25,F:30,E:0,A:5}),P({lean:25,H:[0,-35],K:[5,10],F:30,E:0,A:5}),{prop:'cable',cam:80,dur:3});
 X.kick4=alt(P(ALL4),P(Object.assign({},ALL4,{H:[0,-55],K:[90,80]})),{cam:80,dur:3});
@@ -1722,7 +1734,7 @@ X.fold=pp(Object.assign({},FS,{lean:30,F:70,A:6,E:5}),Object.assign({},FS,{lean:
 X.saw=swing(Object.assign({},FS,{Ab:28,lean:40,tw:-40,A:90,E:0}),Object.assign({},FS,{Ab:28,lean:40,tw:40,A:90,E:0}),{cam:20,dur:3.4});
 X.needle=hold(P(Object.assign({},ALL4,{tw:55,F:[90,15],A:[4,-80],E:0})),{cam:40});
 X.suptwist=hold(Object.assign({},SUP,{H:[80,85],K:[90,90],Ab:[60,-50],A:90,E:0,tw:0}),{cam:0});
-X.child=hold(P({lean:128,H:62,K:150,F:178,A:10,E:0,flat:0,Pf:85,anc:'hips'}),{cam:85});
+X.child=hold(P({lean:108,H:55,K:145,F:178,A:10,E:0,flat:0,Pf:85,anc:'hips'}),{cam:85});
 X.butterfly=pp(Object.assign({},FS,{H:45,Ab:55,K:150,lean:5,F:30,A:15,E:40}),Object.assign({},FS,{H:45,Ab:62,K:150,lean:30,F:40,A:15,E:40}),{cam:20,dur:3});
 X.hundred=swing(Object.assign({},SUP,{lean:30,H:55,K:0,F:22,A:6,E:0,Pf:30}),Object.assign({},SUP,{lean:30,H:55,K:0,F:8,A:6,E:0,Pf:30}),{cam:80,dur:.8});
 X.rollup=pp(Object.assign({},SUP,{F:178,A:6,E:0,H:0,K:0,Pf:-10}),Object.assign({},SUP,{lean:120,F:85,A:6,E:0,H:0,K:0,Pf:-10}),{cam:85,dur:4});
@@ -1847,20 +1859,23 @@ const MUS={neck:['traps'],chest:['chest','lats','upperback','traps'],belly:['abs
 function heatOf(x){const h={};(x.s||[]).forEach(m=>h[m]=.55);(x.p||[]).forEach(m=>h[m]=1);return h}
 const mixc=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const rgb=(c,k)=>'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v*k)))).join(',')+')';
-function draw(cv,x,ph,yaw,opt){
- opt=opt||{};const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,a=x._a||(x._a=animFor(x)),heat=heatOf(x);
- ctx.clearRect(0,0,W,H);
- if(!a._fit){let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<8;i++){const J=poseAt(a,i/8);for(const k in J)for(let q=0;q<3;q++){mn[q]=Math.min(mn[q],J[k][q]);mx[q]=Math.max(mx[q],J[k][q])}}
-  const cx=(mn[0]+mx[0])/2,cz=(mn[2]+mx[2])/2,r=Math.max(.5,...[0,2].map(q=>(mx[q]-mn[q])/2))+.15;a._fit={cx,cz,r,y0:Math.min(0,mn[1]),y1:mx[1]+.12}}
- const F=a._fit,J=poseAt(a,ph),yw=yaw*D,el=14*D,cy=Math.cos(yw),sy=Math.sin(yw),ce=Math.cos(el),se=Math.sin(el);
+
+function fitOf(a){if(a._fit)return a._fit;let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<8;i++){const J=poseAt(a,i/8);for(const k in J)for(let q=0;q<3;q++){mn[q]=Math.min(mn[q],J[k][q]);mx[q]=Math.max(mx[q],J[k][q])}}
+ const cx=(mn[0]+mx[0])/2,cz=(mn[2]+mx[2])/2,r=Math.max(.5,...[0,2].map(q=>(mx[q]-mn[q])/2))+.15;return a._fit={cx,cz,r,y0:Math.min(0,mn[1]-.08),y1:mx[1]+.14}}
+function proj(F,yaw,W,H){const yw=yaw*D,el=14*D,cy=Math.cos(yw),sy=Math.sin(yw),ce=Math.cos(el),se=Math.sin(el);
  const span=Math.max(F.y1-F.y0+.3,F.r*2*.95),S=Math.min(W/(F.r*2.25),H/(span*1.08)),ym=(F.y0+F.y1)/2;
  const pj=v=>{const X0=v[0]-F.cx,Z0=v[2]-F.cz,Y0=v[1]-ym;const xr=X0*cy-Z0*sy,zr=X0*sy+Z0*cy;const yr=Y0*ce-zr*se,zz=Y0*se+zr*ce;const k=4.2/(4.2-zz*.9);return[W/2+xr*S*k,H*.52-yr*S*k,zz,k]};
- // floor
+ return{pj,S,cy,sy,ce,se,ym,W,H,F}}
+function floor(ctx,F,J,pj,S){
  ctx.save();ctx.beginPath();for(let i=0;i<=40;i++){const t=i/40*2*Math.PI,p=pj([F.cx+Math.cos(t)*F.r*1.05,0,F.cz+Math.sin(t)*F.r*1.05]);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}
  const g0=pj([F.cx,0,F.cz]);const gr=ctx.createRadialGradient(g0[0],g0[1],2,g0[0],g0[1],F.r*S*1.1);gr.addColorStop(0,'rgba(46,139,255,.22)');gr.addColorStop(1,'rgba(46,139,255,0)');ctx.fillStyle=gr;ctx.fill();
  ctx.strokeStyle='rgba(120,160,230,.18)';ctx.lineWidth=1;ctx.stroke();ctx.restore();
- // shadow
- ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';for(const k in J){const q=pj([J[k][0],0,J[k][2]]);ctx.beginPath();ctx.ellipse(q[0],q[1],RAD[k]*S*1.3,RAD[k]*S*.45,0,0,7);ctx.fill()}ctx.restore();
+ ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';for(const k in J){if(!RAD[k])continue;const q=pj([J[k][0],0,J[k][2]]);ctx.beginPath();ctx.ellipse(q[0],q[1],RAD[k]*S*1.3,RAD[k]*S*.45,0,0,7);ctx.fill()}ctx.restore()}
+function draw(cv,x,ph,yaw,opt){
+ opt=opt||{};const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,a=x._a||(x._a=animFor(x)),heat=heatOf(x);
+ ctx.clearRect(0,0,W,H);
+ fitOf(a);const F=a._fit,J=poseAt(a,ph),V=proj(F,yaw,W,H),pj=V.pj,S=V.S;
+ floor(ctx,F,J,pj,S);
  const L=[];
  const segCol=nm=>{if(nm==='short')return mixc(SHORT,HL,(heat.glutes||0)*.0);const ms=MUS[nm];if(!ms)return BASE;const h=Math.max(0,...ms.map(m=>heat[m]||0));return mixc(BASE,HL,h*.95)};
  SEG.forEach(([a1,b1,nm,r])=>L.push({t:'c',a:J[a1],b:J[b1],r,col:segCol(nm)}));
@@ -1914,14 +1929,140 @@ function props(pr,J,L){if(!pr)return;const M=[150,160,178],PLT=[52,60,80],BEN=[3
   else if(p==='tread'){cap([0,-.04,-.8],[0,-.04,.8],.05,BEN,-1);cap([-.35,-.04,.9],[-.35,1.05,.9],.025,BEN);cap([.35,-.04,.9],[.35,1.05,.9],.025,BEN);cap([-.35,1.05,.9],[.35,1.05,.9],.03,BEN)}
  });
 }
-return{draw,animFor,X,NM,poseAt};
+
+// ---------- detailed muscle body (rigged to the skeleton) ----------
+const REGN=['chest','shoulders','biceps','triceps','forearms','abs','obliques','quads','adductors','traps','lats','upperback','lowerback','glutes','hamstrings','calves'];
+const ME={st:'idle'};
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+function meshInit(buf){
+ const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x314D5452)throw new Error('bad model');
+ const nv=dv.getUint32(4,true),nt=dv.getUint32(8,true);let o=12;
+ const q=new Int16Array(buf.slice(o,o+nv*6));o+=nv*6;
+ const cat=new Uint8Array(buf.slice(o,o+nv));o+=nv;const reg=new Uint8Array(buf.slice(o,o+nv));o+=nv;const ao=new Uint8Array(buf.slice(o,o+nv));o+=nv;if(o%2)o++;
+ const idx=new Uint16Array(buf.slice(o,o+nt*6));
+ const P=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)P[i]=q[i]/32767;
+ const N=new Float32Array(nv*3);
+ for(let t=0;t<nt;t++){const a=idx[t*3]*3,b=idx[t*3+1]*3,c=idx[t*3+2]*3;
+  const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz2=ux*vy-uy*vx;[a,b,c].forEach(k=>{N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz2})}
+ for(let i=0;i<nv;i++){const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l}
+ // rest skeleton = the pose the model was made in
+ const J0=fk(Object.assign({},S,{A:10,E:13})),F0=LASTF;
+ const BI=new Uint8Array(nv*4),BW=new Float32Array(nv*4);
+ for(let i=0;i<nv;i++){
+  const v=[P[i*3],P[i*3+1],P[i*3+2]],x=v[0],y=v[1],ax=Math.abs(x),c=cat[i],si=x<0?0:1,k=si?'R':'L';
+  let g;if(c>=1&&c<=3)g='arm';else if(c>=6)g='leg';else if(c===4||c===5)g='torso';
+  else if(y>J0.nk[1]-.02&&ax<.12)g='torso';else if(ax>.19||(ax>.17&&y<.30&&y>-.17))g='arm';else if(y<-.07)g='leg';else g='torso';
+  const w=new Float32Array(14),nk=J0.nk[1];
+  const wT=sm(.02,.30,y),wH=c===5?sm(nk-.03,nk+.12,y):sm(nk+.03,nk+.13,y);
+  let rest=1;
+  if(g==='arm'||(c===4&&y>.25)){const Sh=J0['sh'+k],El=J0['el'+k],u1=nz(sb(El,Sh)),L1=Math.hypot(...sb(El,Sh)),a=u1[0]*(x-Sh[0])+u1[1]*(y-Sh[1])+u1[2]*(v[2]-Sh[2]);
+   const wF=sm(L1-.03,L1+.04,a);let wA;
+   if(g==='arm')wA=c===2?.15+.85*sm(-.08,.03,a):sm(-.07,.03,a);else wA=.3*sm(-.12,0,a)*sm(.11,.18,ax);
+   w[3+2*si]=wA*(1-wF);w[4+2*si]=wA*wF;rest=1-wA}
+  if(g==='leg'){const Hp=J0['hp'+k],Kn=J0['kn'+k],An=J0['an'+k],t1=nz(sb(Kn,Hp)),L1=Math.hypot(...sb(Kn,Hp)),t2=nz(sb(An,Kn)),L2=Math.hypot(...sb(An,Kn));
+   const a=t1[0]*(x-Hp[0])+t1[1]*(y-Hp[1])+t1[2]*(v[2]-Hp[2]),a2=t2[0]*(x-Kn[0])+t2[1]*(y-Kn[1])+t2[2]*(v[2]-Kn[2]);
+   const wL=c===6?.55*sm(-.05,.12,a):c===7?sm(-.02,.18,a):sm(-.10,.05,a),wS=sm(L1-.04,L1+.04,a),wFt=sm(L2-.025,L2+.03,a2);
+   w[7+3*si]=wL*(1-wS);w[8+3*si]=wL*wS*(1-wFt);w[9+3*si]=wL*wS*wFt;rest=1-wL}
+  const t1=sm(-.02,.16,y),t2=sm(.14,.32,y);void wT;w[0]+=rest*(1-t1);w[13]+=rest*t1*(1-t2);w[1]+=rest*t1*t2*(1-wH);w[2]+=rest*t1*t2*wH;
+  const ord=Array.from(w.keys()).sort((p,q2)=>w[q2]-w[p]).slice(0,4);let tot=0;ord.forEach(b=>tot+=w[b]);
+  ord.forEach((b,j)=>{BI[i*4+j]=b;BW[i*4+j]=w[b]/(tot||1)})}
+ Object.assign(ME,{nv,nt,P,N,idx,reg,ao,BI,BW,F0,WP:new Float32Array(nv*3),WN:new Float32Array(nv*3)});
+}
+function meshLoad(url){if(ME.st!=='idle')return;ME.st='loading';
+ try{fetch(url).then(r=>{if(!r.ok)throw new Error('missing');return r.arrayBuffer()}).then(b=>{meshInit(b);ME.st='ready'}).catch(()=>{ME.st='failed'})}catch(err){ME.st='failed'}}
+function meshFromBuffer(b){meshInit(b);ME.st='ready'}
+function meshPose(a,ph){
+ const J=poseAt(a,ph),F=J._F,M=[],T=[];
+ for(let b=0;b<14;b++){const m=mm(F[b].R,tr(ME.F0[b].R));M.push(m);T.push(sb(F[b].o,mv(m,ME.F0[b].o)))}
+ const {nv,P,N,BI,BW,WP,WN}=ME;let mnY=1e9;
+ for(let i=0;i<nv;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2],nx=N[i*3],ny=N[i*3+1],nz2=N[i*3+2];let px=0,py=0,pz=0,qx=0,qy=0,qz=0;
+  for(let j=0;j<4;j++){const w=BW[i*4+j];if(!w)continue;const m=M[BI[i*4+j]],t=T[BI[i*4+j]];
+   px+=w*(m[0][0]*x+m[0][1]*y+m[0][2]*z+t[0]);py+=w*(m[1][0]*x+m[1][1]*y+m[1][2]*z+t[1]);pz+=w*(m[2][0]*x+m[2][1]*y+m[2][2]*z+t[2]);
+   qx+=w*(m[0][0]*nx+m[0][1]*ny+m[0][2]*nz2);qy+=w*(m[1][0]*nx+m[1][1]*ny+m[1][2]*nz2);qz+=w*(m[2][0]*nx+m[2][1]*ny+m[2][2]*nz2)}
+  WP[i*3]=px;WP[i*3+1]=py;WP[i*3+2]=pz;WN[i*3]=qx;WN[i*3+1]=qy;WN[i*3+2]=qz;if(py<mnY)mnY=py}
+ let dy=0;if(J._o==='g'){dy=J._jy-mnY;for(let i=0;i<nv;i++)WP[i*3+1]+=dy}
+ const J2={};for(const k in J)J2[k]=[J[k][0],J[k][1]+dy,J[k][2]];
+ return J2;
+}
+const LT=nz([-.35,.6,.75]),HV=nz(ad(LT,[0,0,1])),MBASE=[.9,.9,.92],MHL=[.16,.52,1.0];
+function regHeat(x){const h=heatOf(x),u=new Float32Array(17);REGN.forEach((m,i)=>u[i+1]=h[m]||0);return u}
+// build view-space geometry for the current frame
+function meshFrame(x,ph,yaw,W,H){
+ const a=x._a||(x._a=animFor(x));fitOf(a);
+ const J=meshPose(a,ph),V=proj(a._fit,yaw,W,H),{cy,sy,ce,se,ym,S}=V,F=a._fit,{nv,WP,WN}=ME;
+ const CP=ME.CP||(ME.CP=new Float32Array(nv*3)),CN=ME.CN||(ME.CN=new Float32Array(nv*3)),SX=ME.SX||(ME.SX=new Float32Array(nv*3));
+ for(let i=0;i<nv;i++){const X0=WP[i*3]-F.cx,Z0=WP[i*3+2]-F.cz,Y0=WP[i*3+1]-ym,xr=X0*cy-Z0*sy,zr=X0*sy+Z0*cy,yr=Y0*ce-zr*se,zz=Y0*se+zr*ce,k=4.2/(4.2-zz*.9);
+  const sx=W/2+xr*S*k,sy2=H*.52-yr*S*k;SX[i*3]=sx;SX[i*3+1]=sy2;SX[i*3+2]=zz;CP[i*3]=sx/W*2-1;CP[i*3+1]=1-sy2/H*2;CP[i*3+2]=-zz/4;
+  const nx=WN[i*3],ny=WN[i*3+1],nz2=WN[i*3+2],nzr=nx*sy+nz2*cy;CN[i*3]=nx*cy-nz2*sy;CN[i*3+1]=ny*ce-nzr*se;CN[i*3+2]=ny*se+nzr*ce}
+ // props as triangles
+ const L=[];props(a.prop,J,L);const PT=[];
+ const vw=v=>{const X0=v[0]-F.cx,Z0=v[2]-F.cz,Y0=v[1]-ym,xr=X0*cy-Z0*sy,zr=X0*sy+Z0*cy,yr=Y0*ce-zr*se,zz=Y0*se+zr*ce,k=4.2/(4.2-zz*.9);return[W/2+xr*S*k,H*.52-yr*S*k,zz]};
+ const vn=n=>{const nzr=n[0]*sy+n[2]*cy;return[n[0]*cy-n[2]*sy,n[1]*ce-nzr*se,n[1]*se+nzr*ce]};
+ const tri=(p1,p2,p3,n1,n2,n3,col)=>{PT.push([vw(p1),vw(p2),vw(p3),vn(n1),vn(n2),vn(n3),col])};
+ const basis=d=>{const u=nz(cr(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0]));return[u,cr(d,u)]};
+ const cyl=(A,B,r,col,cap)=>{const d=nz(sb(B,A)),[u,v]=basis(d),n=10;for(let i=0;i<n;i++){const t0=i/n*2*Math.PI,t1=(i+1)/n*2*Math.PI,e0=ad(sc(u,Math.cos(t0)),sc(v,Math.sin(t0))),e1=ad(sc(u,Math.cos(t1)),sc(v,Math.sin(t1)));
+   const a0=ad(A,sc(e0,r)),a1=ad(A,sc(e1,r)),b0=ad(B,sc(e0,r)),b1=ad(B,sc(e1,r));tri(a0,b0,b1,e0,e0,e1,col);tri(a0,b1,a1,e0,e1,e1,col);
+   if(cap){tri(A,a1,a0,sc(d,-1),sc(d,-1),sc(d,-1),col);tri(B,b0,b1,d,d,d,col)}}};
+ const sph=(C,r,col)=>{const n=8,m=6;for(let i=0;i<m;i++)for(let j=0;j<n;j++){const P2=(ii,jj)=>{const th=ii/m*Math.PI,phi=jj/n*2*Math.PI;return[Math.sin(th)*Math.cos(phi),Math.cos(th),Math.sin(th)*Math.sin(phi)]};
+   const q1=P2(i,j),q2=P2(i+1,j),q3=P2(i+1,j+1),q4=P2(i,j+1);tri(ad(C,sc(q1,r)),ad(C,sc(q2,r)),ad(C,sc(q3,r)),q1,q2,q3,col);tri(ad(C,sc(q1,r)),ad(C,sc(q3,r)),ad(C,sc(q4,r)),q1,q3,q4,col)}};
+ L.forEach(o=>{const col=o.col.map(c=>c/255);if(o.t==='c')cyl(o.a,o.b,Math.max(o.r,.006),col,o.r>.02);else if(o.t==='s')sph(o.a,o.r,col);else if(o.t==='d'){const n=nz(o.n);cyl(sb(o.a,sc(n,.018)),ad(o.a,sc(n,.018)),o.r,col,true)}});
+ return{J,V,PT};
+}
+function shadeV(n,e,ao,col){let nx=n[0],ny=n[1],nzz=n[2];const l=Math.hypot(nx,ny,nzz)||1;nx/=l;ny/=l;nzz/=l;if(nzz<0){nx=-nx;ny=-ny;nzz=-nzz}
+ const d=Math.max(0,nx*LT[0]+ny*LT[1]+nzz*LT[2]),w=.5+.5*d,lum=(.30+.62*w*w+.1*(.5+.5*ny))*(.55+.45*ao),sp=Math.pow(Math.max(0,nx*HV[0]+ny*HV[1]+nzz*HV[2]),22)*.22;
+ const b=col||[MBASE[0]+(MHL[0]-MBASE[0])*e*.85,MBASE[1]+(MHL[1]-MBASE[1])*e*.85,MBASE[2]+(MHL[2]-MBASE[2])*e*.85];
+ return[b[0]*lum+sp+MHL[0]*e*.12,b[1]*lum+sp+MHL[1]*e*.12,b[2]*lum+sp+MHL[2]*e*.12]}
+// ---------- WebGL renderer ----------
+const GLS={};
+function glInit(){if(GLS.st)return GLS.st==='ok';GLS.st='fail';
+ try{const c=document.createElement('canvas'),gl=c.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)return false;
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+  const pg=gl.createProgram();
+  gl.attachShader(pg,sh(gl.VERTEX_SHADER,'attribute vec3 aP;attribute vec3 aN;attribute vec3 aX;varying vec3 vN;varying vec3 vX;void main(){vN=aN;vX=aX;gl_Position=vec4(aP,1.0);}'));
+  gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform float uM;uniform float uH[17];varying vec3 vN;varying vec3 vX;void main(){vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 L=normalize(vec3(-0.35,0.6,0.75));vec3 Hv=normalize(L+vec3(0.0,0.0,1.0));float d=max(dot(n,L),0.0);float w=0.5+0.5*d;float e=0.0;float ao=1.0;vec3 hl=vec3(0.16,0.52,1.0);vec3 b;if(uM<0.5){int r=int(floor(vX.x+0.5));for(int i=1;i<17;i++){if(i==r)e=uH[i];}ao=vX.y;b=mix(vec3(0.9,0.9,0.92),hl,e*0.85);}else{b=vX;}float lum=(0.30+0.62*w*w+0.1*(0.5+0.5*n.y))*(0.55+0.45*ao);float sp=pow(max(dot(n,Hv),0.0),22.0)*0.22;gl_FragColor=vec4(min(b*lum+vec3(sp)+hl*e*0.12,vec3(1.0)),1.0);}'));
+  gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))return false;gl.useProgram(pg);
+  const L={aP:gl.getAttribLocation(pg,'aP'),aN:gl.getAttribLocation(pg,'aN'),aX:gl.getAttribLocation(pg,'aX')};
+  Object.assign(GLS,{c,gl,L,uM:gl.getUniformLocation(pg,'uM'),uH:gl.getUniformLocation(pg,'uH'),bP:gl.createBuffer(),bN:gl.createBuffer(),bX:gl.createBuffer(),bI:gl.createBuffer(),qP:gl.createBuffer(),qN:gl.createBuffer(),qX:gl.createBuffer(),up:false});
+  c.className='demogl';c.addEventListener('webglcontextlost',ev=>{ev.preventDefault();GLS.st='fail'});
+  GLS.st='ok';return true}catch(err){GLS.st='fail';return false}}
+function glUpload(){const {gl}=GLS,{nv,reg,ao,idx}=ME;const X=new Float32Array(nv*3);for(let i=0;i<nv;i++){X[i*3]=reg[i];X[i*3+1]=ao[i]/255}
+ gl.bindBuffer(gl.ARRAY_BUFFER,GLS.bX);gl.bufferData(gl.ARRAY_BUFFER,X,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,GLS.bI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);GLS.up=true}
+function drawMesh(glc,bg,x,ph,yaw){
+ const W=glc.width,H=glc.height,{J,V,PT}=meshFrame(x,ph,yaw,W,H),a=x._a;
+ const ctx=bg.getContext('2d');ctx.clearRect(0,0,bg.width,bg.height);floor(ctx,a._fit,J,V.pj,V.S);
+ const {gl,L}=GLS;if(!GLS.up)glUpload();
+ gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+ const att=(b,loc,data,dyn)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);if(data)gl.bufferData(gl.ARRAY_BUFFER,data,dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0)};
+ att(GLS.bP,L.aP,ME.CP,1);att(GLS.bN,L.aN,ME.CN,1);att(GLS.bX,L.aX,null);
+ gl.uniform1f(GLS.uM,0);gl.uniform1fv(GLS.uH,x._h||(x._h=regHeat(x)));gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,GLS.bI);gl.drawElements(gl.TRIANGLES,ME.nt*3,gl.UNSIGNED_SHORT,0);
+ if(PT.length){const n=PT.length*3,qp=new Float32Array(n*3),qn=new Float32Array(n*3),qx=new Float32Array(n*3);let k=0;
+  PT.forEach(t=>{for(let j=0;j<3;j++){const p=t[j],nn=t[3+j];qp[k]=p[0]/W*2-1;qp[k+1]=1-p[1]/H*2;qp[k+2]=-p[2]/4;qn[k]=nn[0];qn[k+1]=nn[1];qn[k+2]=nn[2];qx[k]=t[6][0];qx[k+1]=t[6][1];qx[k+2]=t[6][2];k+=3}});
+  att(GLS.qP,L.aP,qp,1);att(GLS.qN,L.aN,qn,1);att(GLS.qX,L.aX,qx,1);gl.uniform1f(GLS.uM,1);gl.drawArrays(gl.TRIANGLES,0,n)}
+}
+// ---------- software renderer (used for testing without a GPU) ----------
+function drawMeshSoft(ctx,W,H,x,ph,yaw){
+ const {J,V,PT}=meshFrame(x,ph,yaw,W,H),a=x._a,h=x._h||(x._h=regHeat(x));floor(ctx,a._fit,J,V.pj,V.S);
+ const img=ctx.getImageData(0,0,W,H),d=img.data,Z=new Float32Array(W*H).fill(-1e9);
+ const fill=(p,c)=>{const [A,B,C]=p,x0=Math.max(0,Math.floor(Math.min(A[0],B[0],C[0]))),x1=Math.min(W-1,Math.ceil(Math.max(A[0],B[0],C[0]))),y0=Math.max(0,Math.floor(Math.min(A[1],B[1],C[1]))),y1=Math.min(H-1,Math.ceil(Math.max(A[1],B[1],C[1])));
+  const den=(B[1]-C[1])*(A[0]-C[0])+(C[0]-B[0])*(A[1]-C[1]);if(Math.abs(den)<1e-9)return;
+  for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){const px=xx+.5,py=yy+.5,l0=((B[1]-C[1])*(px-C[0])+(C[0]-B[0])*(py-C[1]))/den,l1=((C[1]-A[1])*(px-C[0])+(A[0]-C[0])*(py-C[1]))/den,l2=1-l0-l1;
+   if(l0<0||l1<0||l2<0)continue;const z=l0*A[2]+l1*B[2]+l2*C[2],o=yy*W+xx;if(z<=Z[o])continue;Z[o]=z;
+   d[o*4]=255*Math.min(1,l0*c[0][0]+l1*c[1][0]+l2*c[2][0]);d[o*4+1]=255*Math.min(1,l0*c[0][1]+l1*c[1][1]+l2*c[2][1]);d[o*4+2]=255*Math.min(1,l0*c[0][2]+l1*c[1][2]+l2*c[2][2]);d[o*4+3]=255}};
+ const {SX,CN,idx,nt,reg,ao}=ME,col=new Float32Array(ME.nv*3);
+ for(let i=0;i<ME.nv;i++){const c=shadeV([CN[i*3],CN[i*3+1],CN[i*3+2]],h[reg[i]]||0,ao[i]/255);col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2]}
+ for(let t=0;t<nt;t++){const ia=idx[t*3],ib=idx[t*3+1],ic=idx[t*3+2];fill([[SX[ia*3],SX[ia*3+1],SX[ia*3+2]],[SX[ib*3],SX[ib*3+1],SX[ib*3+2]],[SX[ic*3],SX[ic*3+1],SX[ic*3+2]]],[[col[ia*3],col[ia*3+1],col[ia*3+2]],[col[ib*3],col[ib*3+1],col[ib*3+2]],[col[ic*3],col[ic*3+1],col[ic*3+2]]])}
+ PT.forEach(t=>fill([t[0],t[1],t[2]],[shadeV(t[3],0,1,t[6]),shadeV(t[4],0,1,t[6]),shadeV(t[5],0,1,t[6])]));
+ ctx.putImageData(img,0,0)}
+const meshState=()=>ME.st;
+return{draw,animFor,X,NM,poseAt,meshLoad,meshFromBuffer,meshState,glInit,glCanvas:()=>GLS.c,glOK:()=>GLS.st==='ok',drawMesh,drawMeshSoft};
 })();
 /*DEMO3D-END*/
 
 /* ---------- 3D exercise demo (runs in the page) ---------- */
 let demoMus=false;const DST={id:null,yaw:0,drag:null,touched:0,t0:0};
 function demoBox(x){
- return '<div class="demo">'+(demoMus?'<div>'+fig(x,'bigfig')+'</div>':'<canvas class="demo3d" data-id="'+x.id+'" aria-label="3D demo of '+esc(x.n)+'"></canvas>')
+ return '<div class="demo">'+(demoMus?'<div>'+fig(x,'bigfig')+'</div>':'<div class="demostage"><canvas class="demo3d" data-id="'+x.id+'" aria-label="3D demo of '+esc(x.n)+'"></canvas></div>')
   +'<div class="demobar"><span>'+(demoMus?'Muscles worked':'<i class="dk on"></i>Main <i class="dk"></i>Also works · drag to turn')+'</span><button data-act="demoview">'+(demoMus?'3D demo':'Muscles')+'</button></div></div>';
 }
 function demoFrame(){
@@ -1937,7 +2078,11 @@ function demoFrame(){
    if(w&&h&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h}
    const idle=!DST.drag&&now-DST.touched>4000;
    if(idle)DST.yaw+=((DST.base+Math.sin((now-DST.t0)/2600)*22)-DST.yaw)*.04;
-   DM.draw(cv,x,((now-DST.t0)/1000/(a.dur||2.6))%1,DST.yaw);
+   const ph=((now-DST.t0)/1000/(a.dur||2.6))%1;let done=false;
+   if(DM.meshState()==='idle')DM.meshLoad('muscle-demo.bin');
+   if(!DST.broken&&DM.meshState()==='ready'&&DM.glInit()){try{const glc=DM.glCanvas();if(glc.parentNode!==cv.parentNode)cv.parentNode.appendChild(glc);
+     if(glc.width!==cv.width||glc.height!==cv.height){glc.width=cv.width;glc.height=cv.height}DM.drawMesh(glc,cv,x,ph,DST.yaw);done=true}catch(err){DST.broken=true}}
+   if(!done){const glc=DM.glCanvas();if(glc&&glc.parentNode)glc.parentNode.removeChild(glc);DM.draw(cv,x,ph,DST.yaw)}
   }}catch(err){}
  requestAnimationFrame(demoFrame);
 }
