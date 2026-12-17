@@ -319,6 +319,18 @@ div.row{opacity:.85}
 .more>summary::-webkit-details-marker{display:none}.more[open]>summary{margin-bottom:8px}
 
 .catlab{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#2e8bff;margin:18px 4px 8px}
+
+.list.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:none;border:0;box-shadow:none;overflow:visible}
+.list.grid2 .row{background:var(--page-card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:12px;min-height:72px;align-items:flex-start}
+.list.grid2 .row .t small{font-size:12px}
+.list.grid2 .row .r{display:none}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal .cd{font-size:12px;color:var(--page-muted);font-weight:700;padding-bottom:4px}
+.cday{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;font-size:14px;font-weight:600;background:#17171d;color:var(--page-muted);position:relative}
+.cday.on{background:linear-gradient(135deg,#2e8bff,#1f5fd6);color:#fff;box-shadow:0 4px 14px -6px rgba(46,139,255,.8)}
+.cday.today{outline:2px solid #fff;outline-offset:-2px}
+.wdot{flex:none;width:12px;height:12px;border-radius:50%;background:#2a2a32}.wdot.on{background:#2e8bff;box-shadow:0 0 10px #2e8bff}
 </style>
 </head>
 <body>
@@ -1201,6 +1213,22 @@ function bars(vals,color,y,mo){
  [1,8,15,22,29].filter(d=>d<=n).forEach(d=>{s+='<text x="'+((d-1)*step+step/2).toFixed(1)+'" y="106" fill="#8e8e93" font-size="9" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif">'+mon+' '+d+'</text>'});
  return '<svg class="chart" viewBox="0 0 300 '+H+'" role="img" aria-label="Daily chart">'+s+'</svg>';
 }
+
+function calHTML(y,mo,list){
+ const first=new Date(y,mo,1),off=(first.getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),today=dkey(),by={};
+ list.forEach(h=>{const k=dkey(new Date(h.date));(by[k]=by[k]||[]).push(h)});
+ let c='<div class="cal">'+['M','T','W','T','F','S','S'].map(d=>'<span class="cd">'+d+'</span>').join('');
+ for(let i=0;i<off;i++)c+='<span></span>';
+ for(let d=1;d<=days;d++){const k=dkey(new Date(y,mo,d)),w=by[k];
+  c+=w?'<button class="cday on'+(k===today?' today':'')+'" data-act="go" data-v="session" data-id="'+w[0].id+'" aria-label="'+d+', '+w.length+' workout">'+d+'<i></i></button>':'<span class="cday'+(k===today?' today':'')+'">'+d+'</span>'}
+ return c+'</div>'}
+function weekHTML(){
+ const s0=startOfWeek(new Date());let o='<div class="list">';
+ for(let i=0;i<7;i++){const d=new Date(s0);d.setDate(s0.getDate()+i);const k=dkey(d),w=db.history.filter(h=>dkey(new Date(h.date))===k),isT=k===dkey();
+  const lab=d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  o+=w.length?'<button class="row" data-act="go" data-v="session" data-id="'+w[0].id+'"><span class="wdot on"></span><span class="t"><b>'+lab+(isT?' · Today':'')+'</b><small>'+esc(w.map(h=>h.name).join(', '))+' · '+w.reduce((a,h)=>a+h.min,0)+' min</small></span><span class="chev">›</span></button>'
+   :'<div class="row"><span class="wdot"></span><span class="t"><b>'+lab+(isT?' · Today':'')+'</b><small>Rest day</small></span></div>'}
+ return o+'</div>'}
 function vHistory(e){
  const m=e.m?new Date(e.m):new Date(),y=m.getFullYear(),mo=m.getMonth();
  const list=db.history.filter(h=>{const d=new Date(h.date);return d.getFullYear()===y&&d.getMonth()===mo});
@@ -1212,7 +1240,8 @@ function vHistory(e){
  const isNow=y===new Date().getFullYear()&&mo===new Date().getMonth();
  return{title:month+' '+y,
   right:'<button class="navbtn" data-act="month" data-d="-1" aria-label="Previous month">‹</button><button class="navbtn" data-act="month" data-d="1" aria-label="Next month" '+(isNow?'disabled':'')+'>›</button>',
-  body:'<div class="card"><h3>Workouts</h3><div class="num lime">'+cnt+'</div><p class="p">You worked out '+cnt+' time'+(cnt===1?'':'s')+' in the month of '+month+'.</p>'+bars(mins,'#2e8bff',y,mo)+'<p class="p muted" style="font-size:12px">Bar height = minutes trained that day</p></div>'
+  body:'<div class="seg">'+[['cal','Calendar'],['week','This week']].map(([v,l])=>'<button data-act="hview" data-h="'+v+'" class="'+((e.hv||'cal')===v?'on':'')+'">'+l+'</button>').join('')+'</div>'+((e.hv||'cal')==='week'?weekHTML():'<div class="card">'+calHTML(y,mo,list)+'</div>')
+  +'<div class="card"><h3>Workouts</h3><div class="num lime">'+cnt+'</div><p class="p">You worked out '+cnt+' time'+(cnt===1?'':'s')+' in the month of '+month+'.</p>'+bars(mins,'#2e8bff',y,mo)+'<p class="p muted" style="font-size:12px">Bar height = minutes trained that day</p></div>'
   +'<div class="card"><h3>Calories</h3><div class="num pink">'+fmt(kcal)+'</div><p class="p">kcal burned lifting (estimate from time and body weight)</p>'+bars(kc,'#ff375f',y,mo)+'</div>'
   +'<div class="stats"><div><b>'+(tm>=60?fmt1(tm/60)+' h':tm+' min')+'</b><span>Time</span></div><div><b>'+fmt(sets)+'</b><span>Sets</span></div><div><b>'+(vol>=10000?fmt1(vol/1000)+'k':fmt(vol))+'</b><span>'+unit()+' lifted</span></div></div>'
   +'<h2 class="sec">Last 12 weeks</h2>'+weeklyCard()+'<h2 class="sec">Workouts</h2>'
@@ -1342,7 +1371,7 @@ function vEquip(){
   +'<div class="list">'+EQ_ALL.map(q=>'<button class="row'+(my.includes(q)?' sel':'')+'" data-act="eqt" data-q="'+q+'" aria-pressed="'+my.includes(q)+'"><span class="t"><b>'+q+'</b><small>'+allEx().filter(x=>x.eq===q).length+' exercises</small></span><span class="chk">'+(my.includes(q)?'✓':'')+'</span></button>').join('')+'</div>'};
 }
 const MCATS=[['Chest',['chest']],['Back',['lats','upperback','traps','lowerback']],['Shoulders',['shoulders']],['Arms',['biceps','triceps','forearms']],['Core',['abs','obliques']],['Legs',['quads','hamstrings','glutes','adductors','calves']]];
-const byCat=(list,row)=>MCATS.map(([c,ms])=>{const l=list.filter(m=>ms.includes(m));return l.length?'<p class="catlab">'+c+'</p><div class="list">'+l.map(row).join('')+'</div>':''}).join('');
+const byCat=(list,row,cls)=>MCATS.map(([c,ms])=>{const l=list.filter(m=>ms.includes(m));return l.length?'<p class="catlab">'+c+'</p><div class="list'+(cls?' '+cls:'')+'">'+l.map(row).join('')+'</div>':''}).join('');
 function vMgroups(){
  const B=ensureBuild(),r=recovery();
  return{title:'What to train',body:'<p class="p muted" style="margin:-6px 0 12px">Tap the muscles you want to train. Your workout updates right away. Then add or swap exercises and tap ★ Save as my plan to keep it.</p>'
@@ -1378,7 +1407,7 @@ function vMuscles(e){
   body:mmSeg(0)+'<div class="seg">'+[[7,'7 days'],[30,'30 days'],[0,'All time']].map(([v,l])=>'<button data-act="period" data-p="'+v+'" class="'+(p===v?'on':'')+'">'+esc(l)+'</button>').join('')+'</div>'
   +'<div id="v3d" hidden></div><div class="bodies" id="v2d" data-act="map">'+bodySVG('front',heat)+bodySVG('back',heat)+'</div>'
   +'<div class="legend"><i style="background:#d4d4da"></i>not trained<i style="background:#9cc4ec"></i>some<i style="background:#3a94e0"></i>most sets</div><p class="p muted" style="text-align:center;margin:0 0 14px">Tap a body part to see which exercises train it and get a ready-made workout.</p>'
-  +byCat(order,m=>'<button class="row" data-act="go" data-v="muscle" data-m="'+m+'"><span class="t"><b>'+mName(m)+'</b><small>'+(names[m]?esc(names[m].slice(0,4).join(', ')):(sets[m]?'Worked as a helper muscle':'Not trained '+when))+'</small></span><span class="r">'+(sets[m]?fmt1(sets[m])+' sets':'')+'</span><span class="chev">›</span></button>')}
+  +byCat(order,m=>'<button class="row" data-act="go" data-v="muscle" data-m="'+m+'"><span class="t"><b>'+mName(m)+'</b><small>'+(names[m]?esc(names[m].slice(0,4).join(', ')):(sets[m]?'Worked as a helper muscle':'Not trained '+when))+'</small></span><span class="r">'+(sets[m]?fmt1(sets[m])+' sets':'')+'</span><span class="chev">›</span></button>','grid2')}
 }
 const mmSeg=r=>'<div class="seg">'+[[0,'Trained'],[1,'Recovery']].map(([v,l])=>'<button data-act="mmode" data-r="'+v+'" class="'+(r===v?'on':'')+'">'+esc(l)+'</button>').join('')+'</div>';
 function vRecovery(e){
@@ -2440,6 +2469,7 @@ const ACT={
   if(cur.sets.some(q=>q.done))ask('Swap exercise?','Your ticked sets for '+getEx(cur.id).n+' will be cleared.','Swap',doit,true);else doit()},
  mstart:d=>{const r=db.settings.goal==='strength'?5:10;startWorkout({id:null,name:mName(d.m)+' workout',ex:musclePlan(d.m).map(x=>({id:x.id,sets:3,reps:x.u==='sec'?45:r}))})},
  plates:d=>go('plates',{w:d.w||''}),
+ hview:d=>{topv().hv=d.h;render()},
  demoview:()=>{demoMus=!demoMus;render()},
  dpause:()=>{DST.paused=!DST.paused;render()},
  dspeed:()=>{DST.speed=DST.speed===1?1.5:DST.speed===1.5?0.5:1;render()},
