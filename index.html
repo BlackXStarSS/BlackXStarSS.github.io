@@ -1386,7 +1386,7 @@ function vMuscle(e){
  const s7=muscleStats(7).sets[m]||0,s30=muscleStats(30).sets[m]||0,h={};h[m]=1;
  const prim=allEx().filter(x=>x.p.includes(m)),sec=allEx().filter(x=>!x.p.includes(m)&&x.s.includes(m));
  const plan=musclePlan(m),reps=db.settings.goal==='strength'?'4–6':'8–12';
- const rows=l=>'<div class="list">'+l.map(x=>'<div class="row">'+fig(x)+'<span class="t"><b>'+esc(x.n)+'</b><small>'+esc(x.eq)+'</small></span></div>').join('')+'</div>';
+ const rows=l=>'<div class="list">'+l.map(x=>'<button class="row" data-act="go" data-v="exercise" data-id="'+x.id+'">'+fig(x)+'<span class="t"><b>'+esc(x.n)+'</b><small>'+esc(x.eq)+'</small></span><span class="chev">›</span></button>').join('')+'</div>';
  V3.want={key:'muscle:'+m,heat:h,sel:m,side:info[1],h:600};
  return{title:info[0],body:'<div id="v3d" hidden></div><div id="v2d">'+bodySVG(info[1],h,'bigfig')+'</div><div style="height:14px"></div><div class="stats" style="grid-template-columns:1fr 1fr"><div><b>'+fmt1(s7)+'</b><span>sets, last 7 days</span></div><div><b>'+fmt1(s30)+'</b><span>sets, last 30 days</span></div></div>'
   +'<p class="p muted">Many lifters aim for roughly 10–20 hard sets per muscle each week. Helper-muscle sets count as half here.</p>'
