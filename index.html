@@ -1625,7 +1625,7 @@ function vPrivacy(){const P=(h,t)=>'<h3 style="margin:16px 0 6px;font-size:16px"
  +P('Who can see it','Other signed-in RepTrack members can see your display name, posts, photos, likes and comments. Your email is never shown. Reports are seen only by the app owner.')
  +P('Deleting your data','Settings \u2192 Delete my account removes your Feed account and everything you posted. Settings \u2192 Erase all data removes what is on your phone.')
  +P('Community rules','No harassment, hate, nudity, violence or spam. Posts can be reported; posts with several reports are hidden, and we may remove content or accounts that break the rules.')
- +P('Permissions','Vibration and sound for timers, and your photos only when you choose one to post. No camera, location, contacts or microphone access.')
+ +P('RepTrack Pro','Pro is an optional subscription or one-time purchase handled entirely by Google Play. We never see your card details. The app only checks with Google Play whether you have Pro.')+P('Progress photos','Progress photos stay only on your phone. They are not uploaded, not in backups and not shown in the Feed.')+P('Reminders','If you turn on reminders, the app shows a notification on your phone. Nothing is sent to a server.')+P('Shared plan links','When you share a plan, the plan (its name and exercises) is stored inside the link itself. Anyone with the link can see that plan. No personal data is in it.')+P('Permissions','Vibration and sound for timers, notifications only if you turn on reminders, and your photos only when you choose one to post or save as a progress photo. No camera, location, contacts or microphone access.')
  +P('Children','RepTrack is not for children under 13.')
  +P('Contact','github.com/BlackXStarSS/BlackXStarSS.github.io/issues')+'</div>'}}
 function vHelp(){const Q=(q,a)=>'<details class="faq"><summary>'+q+'</summary><p class="p muted">'+a+'</p></details>';
@@ -1784,10 +1784,10 @@ const PRO_FEATS=[['🏅','Strength levels','See if each lift is Beginner, Interm
 function vPro(e){const own=isPro(),pm=PRO.prices.reptrack_pro_monthly,py=PRO.prices.reptrack_pro_yearly;
  return{title:'RepTrack Pro',body:'<div class="card procard"><div class="probadge">PRO</div><h2 style="margin:8px 0 4px">'+(own?'You have Pro 🎉':'Train without limits')+'</h2>'
   +(e.why&&!own?'<p class="p muted" style="margin:0 0 8px">'+esc(e.why)+' is a Pro feature.</p>':'')
-  +'<div class="list" style="margin:12px 0">'+PRO_FEATS.map(([i,t,s2])=>'<div class="row"><span class="mbadge" style="--mc:#2e8bff"><b>'+i+'</b></span><span class="t"><b>'+esc(t)+'</b><small>'+esc(s2)+'</small></span></div>').join('')+'</div>'
+  +'<div class="list" style="margin:12px 0">'+PRO_FEATS.map(([i,t,s2],k)=>'<button class="row" data-act="profeat" data-i="'+k+'"><span class="mbadge" style="--mc:#2e8bff"><b>'+i+'</b></span><span class="t"><b>'+esc(t)+'</b><small>'+esc(s2)+'</small></span><span class="chev">›</span></button>').join('')+'</div>'
   +(own?'<p class="p muted">Thanks for supporting RepTrack! Manage or cancel any time in Google Play → Payments & subscriptions.</p>'
    :(PRO.svc?'<button class="btn lime" data-act="probuy" data-sku="reptrack_pro_yearly"'+(PRO.busy?' disabled':'')+'>'+(PRO.trial?'Start 7-day free trial · then ':'')+'Yearly'+(py?' '+esc(py):'')+' <small style="opacity:.8">best value</small></button><button class="btn ghost" data-act="probuy" data-sku="reptrack_pro_monthly"'+(PRO.busy?' disabled':'')+'>'+(PRO.trial?'Free trial · then ':'')+'Monthly'+(pm?' '+esc(pm):'')+'</button><button class="btn ghost" data-act="probuy" data-sku="reptrack_pro_lifetime"'+(PRO.busy?' disabled':'')+'>Lifetime · pay once'+(PRO.prices.reptrack_pro_lifetime?' '+esc(PRO.prices.reptrack_pro_lifetime):'')+'</button>'
-    :'<p class="p muted">Upgrading works in the RepTrack app from Google Play.</p>'))
+    :'<button class="btn lime" data-act="proweb">Yearly <small style="opacity:.8">best value</small></button><button class="btn ghost" data-act="proweb">Monthly</button><button class="btn ghost" data-act="proweb">Lifetime · pay once</button><p class="p muted" style="font-size:12px;margin:6px 0 0">Buying Pro works in the RepTrack app from Google Play.</p>'))
   +'<button class="link" data-act="prorestore">Restore purchase</button>'
   +'<p class="p muted" style="font-size:11px;margin-top:8px">'+(PRO.trial?'Free for 7 days, then billed unless you cancel before the trial ends. ':'')+'Subscriptions renew automatically until cancelled in Google Play. Price shown is set by Google Play for your country.</p></div>'}}
 
@@ -1833,6 +1833,11 @@ function vCoach(e){if(!isPro())return vPro({why:'Personal plan maker'});
   +'<h2 class="sec">Where</h2>'+seg('where',[['gym','Gym'],['home','Home']])
   +'<h2 class="sec">Experience</h2>'+seg('level',[['beginner','Beginner'],['intermediate','Some'],['advanced','Advanced']])
   +'<div class="startbar"><button class="btn lime" data-act="cmake">✨ Make my plan</button></div>'}}
+const proAct={
+ proweb:()=>ask('Get Pro in the Play Store app','Pro is bought through Google Play, so it only works in the RepTrack app installed from the Play Store. RepTrack isn\u2019t on the Play Store yet. It\u2019s coming soon!','OK',()=>{}),
+ profeat:d=>{const f=PRO_FEATS[+d.i];if(!f)return;const map={'Personal plan maker':'coach','Meal plan':'meals','Auto progression':'progress','Advanced stats':'stats','Strength levels':'stats','Progress photos':'photos','12-week progress charts':'history'};const v=map[f[1]];
+  if(isPro()&&v){v==='history'?tab('history'):go(v);return}ask(f[0]+' '+f[1],f[2]+'.'+(isPro()?'':' Included with RepTrack Pro.'),'OK',()=>{})}
+};
 const coAct={
  cset:d=>{const e=topv();e.c[d.k]=['days'].includes(d.k)?+d.v:d.v;render()},
  cmake:()=>{const e=topv(),c=e.c;
@@ -2052,7 +2057,7 @@ function vSettings(){
   +(isPro()?'<h2 class="sec">Pro tools</h2><div class="list grid2">'+[['coach','🎯 My plan'],['meals','🥗 Meal plan'],['progress','📈 Progression'],['stats','📊 Stats'],['photos','📸 Photos']].map(([v,l])=>'<button class="row" data-act="go" data-v="'+v+'"><span class="t"><b>'+l+'</b></span></button>').join('')+'<button class="row" data-act="csv"><span class="t"><b>📄 Export CSV</b></span></button></div>':'')
   +'<button class="card prolock" data-act="go" data-v="pro" style="margin-top:18px"><b>'+(isPro()?'⭐ RepTrack Pro · active':'⭐ Upgrade to RepTrack Pro')+'</b><small>'+(isPro()?'Thanks for your support':'Unlimited plans, all 31 ready-made plans, slow-motion demos, progress charts')+' ›</small></button>'
   +(cloudOn()?'<h2 class="sec">Feed account</h2><div class="list">'+(sess?'<div class="row"><span class="t"><b>'+esc(sess.name||'Member')+'</b><small>'+esc(sess.email||'')+'</small></span></div><button class="row" data-act="signout"><span class="t"><b>Sign out</b></span><span class="chev">›</span></button><button class="row" data-act="delacct"><span class="t"><b class="danger">Delete my account</b><small>Removes your Feed account and everything you posted</small></span><span class="chev">›</span></button>':'<button class="row" data-act="go" data-v="auth" data-m="in"><span class="t"><b>Sign in to the Feed</b></span><span class="chev">›</span></button>')+'</div>':'')
-  +'<h2 class="sec">Reminders</h2><div class="fld"><span>Remind me on my plan days</span><div class="seg" style="margin:0">'+[['1','On'],['0','Off']].map(([v,l])=>'<button data-act="remon" data-v="'+v+'" class="'+(((db.settings.remind&&db.settings.remind.on)?'1':'0')===v?'on':'')+'">'+l+'</button>').join('')+'</div></div>'+(db.settings.remind&&db.settings.remind.on?'<label class="fld"><span>Reminder time</span><input type="time" data-ch="remtime" value="'+esc(db.settings.remind.time||'18:00')+'"></label>':'')+'<p class="p muted" style="font-size:12px;margin:-4px 0 0">Set your plan days in Today → 📅 Schedule. Reminders work best in the app installed from Google Play.</p>'
+  +'<h2 class="sec">Reminders</h2><div class="fld"><span>Remind me on my plan days</span><div class="seg" style="margin:0">'+[['1','On'],['0','Off']].map(([v,l])=>'<button data-act="remon" data-v="'+v+'" class="'+(((db.settings.remind&&db.settings.remind.on)?'1':'0')===v?'on':'')+'">'+l+'</button>').join('')+'</div></div>'+(db.settings.remind&&db.settings.remind.on?'<label class="fld"><span>Reminder time</span><input type="time" data-ch="remtime" value="'+esc(db.settings.remind.time||'18:00')+'"></label>':'')+'<p class="p muted" style="font-size:12px;margin:-4px 0 0">Set your plan days in Today → 📅 Schedule. Note: reminders only go off while RepTrack is open or running in the background. If you close the app fully, you won\u2019t get them.</p>'
   +'<h2 class="sec">Layout</h2><div class="list"><button class="row" data-act="go" data-v="tabs"><span class="t"><b>Tab order</b><small>'+esc(tabList().map(t=>t[1]).join(' · '))+'</small></span><span class="chev">›</span></button></div>'
   +'<h2 class="sec">About</h2><div class="list"><button class="row" data-act="go" data-v="about"><span class="t"><b>About RepTrack</b><small>Version '+APPV+'</small></span><span class="chev">›</span></button><button class="row" data-act="go" data-v="privacy"><span class="t"><b>Privacy policy</b></span><span class="chev">›</span></button><button class="row" data-act="go" data-v="help"><span class="t"><b>Help &amp; support</b></span><span class="chev">›</span></button></div>'
   +'<button class="link danger" data-act="reset">Erase all data</button>'
@@ -3024,7 +3029,7 @@ const swEnd=()=>{if(!swp)return;const {r,i,dx,on}=swp;swp=null;if(!on)return;swa
  if(r.style){r.style.transition='transform .2s';r.style.transform='';r.style.background=''}delete r.dataset.sw;
  if(Math.abs(dx)>80)swipeDo(i,dx>0?1:-1)};
 document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
-Object.assign(ACT,cAct,coAct,pxAct,xAct,shAct,pfAct);
+Object.assign(ACT,cAct,proAct,coAct,pxAct,xAct,shAct,pfAct);
 try{setTimeout(checkPlanLink,300);window.addEventListener('hashchange',checkPlanLink)}catch(e){}
 try{setTimeout(remSchedule,1500)}catch(e){}
 try{setTimeout(proInit,800)}catch(e){}
