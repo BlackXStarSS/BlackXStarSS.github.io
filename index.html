@@ -392,6 +392,7 @@ textarea:focus{outline:none;border-color:#2e8bff;box-shadow:0 0 0 3px rgba(46,13
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><radialGradient id="rtM" cx="38%" cy="28%" r="90%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d4d4da"/><stop offset="1" stop-color="#85858e"/></radialGradient><radialGradient id="rtD" cx="38%" cy="28%" r="90%"><stop offset="0" stop-color="#f2f2f5"/><stop offset=".55" stop-color="#bfbfc6"/><stop offset="1" stop-color="#7a7a83"/></radialGradient><radialGradient id="rtH" cx="38%" cy="28%" r="90%"><stop offset="0" stop-color="#d6ecff"/><stop offset=".5" stop-color="#3a94e0"/><stop offset="1" stop-color="#14508c"/></radialGradient><linearGradient id="rtS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient><filter id="rtB" x="-10%" y="-5%" width="120%" height="110%"><feGaussianBlur stdDeviation="0.9"/></filter></defs></svg>
 <div id="splash" role="dialog" aria-label="Welcome to RepTrack"><div class="wglow"></div><div class="wstage demostage"><canvas class="demo3d" data-id="bench-press" aria-label="3D figure working out"></canvas><span class="wname" id="wname">Bench Press</span></div><div class="wcard"><img src="icon-192.png" alt="" width="56" height="56"><h1>Welcome to RepTrack</h1><p>Train smarter with 221 exercises and 3D demos.</p><button class="btn lime" data-act="welcome">Get started</button><small>No account needed · your data stays on this phone</small></div></div>
+<script>try{var _d=JSON.parse(localStorage.getItem('reptrack.v1'));if(_d&&_d.settings&&(_d.settings.welcomed||_d.settings.onboarded)){var _s=document.getElementById('splash');if(_s&&_s.parentNode)_s.parentNode.removeChild(_s)}}catch(e){}</script>
 <div id="app"></div>
 <div id="restbar" hidden role="timer" aria-live="off"><b id="restlab">Rest</b><span class="mono" id="resttime">1:30</span><button data-act="rest" data-d="-15">−15</button><button data-act="rest" data-d="15">+15</button><button data-act="rest" data-d="0">Skip</button></div>
 <nav class="tabbar" aria-label="Main"><div id="tabs"></div></nav>
@@ -1828,7 +1829,7 @@ function vCoach(e){if(!isPro())return vPro({why:'Personal plan maker'});
  return{title:'Make my plan',body:'<p class="p muted" style="margin:-6px 0 14px">Answer a few questions and RepTrack builds your workouts for the week, with daily calories and protein.</p>'
   +'<h2 class="sec">What do you want?</h2><div class="list grid2">'+Object.entries(CGOALS).map(([k,[ic,t,sub]])=>'<button class="row'+(c.goal===k?' sel':'')+'" data-act="cset" data-k="goal" data-v="'+k+'" aria-pressed="'+(c.goal===k)+'"><span class="t"><b>'+ic+' '+esc(t)+'</b><small>'+esc(sub)+'</small></span></button>').join('')+'</div>'
   +'<h2 class="sec">About you</h2>'+seg('sex',[['male','Male'],['female','Female']])
-  +'<div class="two"><label class="fld"><span>Weight ('+c.unit+')</span><input type="number" inputmode="decimal" data-in="cnum" data-k="w" value="'+c.w+'"></label><label class="fld"><span>Height ('+(c.unit==='lb'?'in':'cm')+')</span><input type="number" inputmode="decimal" data-in="cnum" data-k="h" value="'+c.h+'"></label></div>'
+  +'<div class="two"><label class="fld"><span>Weight ('+c.unit+')</span><input type="number" inputmode="decimal" data-in="cnum" data-k="w" value="'+c.w+'"></label>'+(c.unit==='lb'?'<div class="fld"><span>Height</span><div class="two" style="margin:0"><label class="inrow" style="margin:0"><input type="number" inputmode="numeric" min="3" max="8" data-in="cft" value="'+Math.floor((c.h||0)/12)+'" aria-label="Height feet"><span class="muted">ft</span></label><label class="inrow" style="margin:0"><input type="number" inputmode="numeric" min="0" max="11" data-in="cin" value="'+Math.round((c.h||0)%12)+'" aria-label="Height inches"><span class="muted">in</span></label></div></div>':'<label class="fld"><span>Height (cm)</span><input type="number" inputmode="decimal" data-in="cnum" data-k="h" value="'+c.h+'"></label>')+'</div>'
   +'<label class="fld"><span>Age</span><input type="number" inputmode="numeric" data-in="cnum" data-k="age" value="'+c.age+'"></label>'
   +'<h2 class="sec">Days a week</h2>'+seg('days',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']])
   +'<h2 class="sec">Where</h2>'+seg('where',[['gym','Gym'],['home','Home']])
@@ -2941,7 +2942,7 @@ const ACT={
   if(cur.sets.some(q=>q.done))ask('Swap exercise?','Your ticked sets for '+getEx(cur.id).n+' will be cleared.','Swap',doit,true);else doit()},
  mstart:d=>{const r=db.settings.goal==='strength'?5:10;startWorkout({id:null,name:mName(d.m)+' workout',ex:musclePlan(d.m).map(x=>({id:x.id,sets:3,reps:x.u==='sec'?45:r}))})},
  plates:d=>go('plates',{w:d.w||''}),
- welcome:()=>{try{const sp=document.getElementById('splash');if(sp){sp.classList.add('out');setTimeout(()=>{if(sp.parentNode)sp.parentNode.removeChild(sp)},450)}}catch(err){}},
+ welcome:()=>{db.settings.welcomed=true;save();try{const sp=document.getElementById('splash');if(sp){sp.classList.add('out');setTimeout(()=>{if(sp.parentNode)sp.parentNode.removeChild(sp)},450)}}catch(err){}},
  fpost:()=>{const t=($('#fpost').value||'').trim().slice(0,500),hs=$('#fhid'),hid=hs?hs.value:'';if(!t&&!hid){toast('Write something or attach a workout');return}
   db.feed=(db.feed||[]).concat({id:uid(),d:Date.now(),t,hid:hid||null,like:false});save();render();toast('Posted')},
  fwork:d=>{db.feed=(db.feed||[]).concat({id:uid(),d:Date.now(),t:'',hid:d.id,like:false});save();nav=[{v:'feed'}];render();toast('Posted to your Feed')},
@@ -2991,6 +2992,8 @@ function addPicked(id){
  back();toast('Added '+x.n);
 }
 const IN={
+ cft:t=>{const e=topv();if(e&&e.c){const ft=Math.max(0,Math.min(8,Math.round(num(t.value)||0)));e.c.h=ft*12+Math.round((e.c.h||0)%12)}},
+ cin:t=>{const e=topv();if(e&&e.c){const i=Math.max(0,Math.min(11,Math.round(num(t.value)||0)));e.c.h=Math.floor((e.c.h||0)/12)*12+i}},
  wuc:t=>{const e=topv();e.w=num(t.value);const el=$('#wures');if(el)el.innerHTML=wuHTML(e.w)},
  exnote:t=>{const A=db.active,c=A&&A.ex[A.idx];if(c){c.note=t.value.slice(0,200);save()}},
  hq:t=>{const e=topv();e.q=t.value;const r=vSearch(e).body;const el=$('#hres');if(el){const m=r.match(/<div id="hres">([\s\S]*)<\/div>$/);el.innerHTML=m?m[1]:''}},
